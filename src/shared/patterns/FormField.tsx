@@ -45,7 +45,7 @@ export function FormField({
     const mergedDescribedBy = [existingDescribedBy, describedBy].filter(Boolean).join(' ') || undefined;
 
     controlNode = cloneElement(childEl, {
-      id: childEl.props.id ?? fieldId,
+      ...(htmlFor ? {} : { id: childEl.props.id ?? fieldId }),
       'aria-describedby': mergedDescribedBy,
       'aria-invalid': error ? true : childEl.props['aria-invalid'],
     });
