@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="240" viewBox="0 0 600 240" role="img" aria-label="Acme Outdoor Co. Logo">
+  <defs>
+    <linearGradient id="acmePeak" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="584" height="224" rx="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="6" />
+  <polygon points="48,176 112,60 156,126 184,84 236,176" fill="url(#acmePeak)" />
+  <polygon points="112,60 94,94 112,86 130,94" fill="#FFFFFF" />
+  <polygon points="184,84 170,108 184,102 198,108" fill="#DBEAFE" />
+  <text x="262" y="114" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="900" letter-spacing="2" fill="#0F172A">ACME</text>
+  <text x="264" y="156" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" letter-spacing="5" fill="#1D4ED8">OUTDOOR CO.</text>
+  <rect x="264" y="170" width="280" height="6" rx="3" fill="#F59E0B" />
+</svg>
