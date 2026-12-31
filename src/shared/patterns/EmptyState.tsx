@@ -17,13 +17,26 @@ export function EmptyState({
   className = '',
 }: EmptyStateProps) {
   return (
-    <div className={['pattern-empty', className].filter(Boolean).join(' ')}>
-      <div className="pattern-empty__icon">
-        <Icon name={icon} size={22} />
+    <div
+      className={[
+        'flex flex-col items-center justify-center rounded-xl border border-slate-200/90 bg-white/95 p-4 text-center shadow-sm backdrop-blur-sm',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+        <Icon name={icon} size={18} />
       </div>
-      <h3 className="pattern-empty__title">{title}</h3>
-      <p className="pattern-empty__description">{description}</p>
-      {actions ? <div className="pattern-empty__actions">{actions}</div> : null}
+      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+        {description}
+      </p>
+      {actions ? (
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+          {actions}
+        </div>
+      ) : null}
     </div>
   );
 }

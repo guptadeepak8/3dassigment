@@ -79,9 +79,9 @@ Swapping any of these mocks for live backend endpoints only requires passing new
 - Itemized pricing breakdown from `PricingQuote`
 - Per-section 2D thumbnails alongside exact background hex codes, text specs, and image placement metrics
 
-### 5. Minimal Dependencies & Intentional UI (`src/styles/`, `src/shared/`)
+### 5. Minimal Dependencies & Canvas-First UI (`src/styles/`, `src/shared/`)
 - **Only 4 runtime dependencies:** `react`, `react-dom`, `three`, and lazy-loaded `jspdf`.
-- **Zero CSS or icon libraries:** All styling uses semantic CSS variables (`src/styles/tokens.css`), reusable primitives (`Button`, `Badge`, `Toast`, `Icon`), and accessibility patterns (`FormField`, `EmptyState`), with `>= 44×44px` touch targets, `Lock/Unlock 3D Orbit` for mobile scrolling, and Undo recovery when clearing sections or resetting a design.
+- **Tailwind CSS v4 (build-time only) & Excalidraw-style studio layout:** Styled with Tailwind CSS (`src/styles/app.css`, zero runtime JS overhead) around a full-bleed 3D canvas, a collapsible left side-tab rail with visual logo tiles, and an unobtrusive floating corner price tag that opens the full quote breakdown on demand—plus `Lock/Unlock 3D Orbit` for mobile scrolling and Undo recovery when clearing sections or resetting a design.
 
 ---
 

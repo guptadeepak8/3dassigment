@@ -35,50 +35,54 @@ export function VariantSelector({
     .join(' · ');
 
   return (
-    <div className="cfg-variants">
+    <div className="flex flex-col gap-3">
       {schema.variantGroups.map((group) => {
         const current = state.selectedVariants[group.id] ?? group.defaultValue;
 
         if (group.selectionType === 'multi') {
           const selectedSet = new Set(Array.isArray(current) ? current : []);
           return (
-            <fieldset key={group.id} className="cfg-variant-group">
-              <legend className="cfg-variant-group__legend">{group.label}</legend>
+            <fieldset
+              key={group.id}
+              className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white p-3"
+            >
+              <legend className="text-xs font-bold text-slate-900">
+                {group.label}
+              </legend>
               {group.helperText ? (
-                <p className="cfg-variant-group__helper">{group.helperText}</p>
+                <p className="text-[11px] leading-snug text-slate-500">
+                  {group.helperText}
+                </p>
               ) : null}
 
-              <div className="cfg-option-list">
+              <div className="flex flex-col gap-1.5">
                 {group.options.map((option) => {
                   const checked = selectedSet.has(option.id);
                   return (
                     <label
                       key={option.id}
                       className={[
-                        'cfg-option-card',
-                        'cfg-option-card--check',
-                        checked ? 'cfg-option-card--selected' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
+                        'flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition-all',
+                        checked
+                          ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600/20'
+                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50',
+                      ].join(' ')}
                     >
                       <input
                         type="checkbox"
-                        className="cfg-option-card__checkbox"
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700"
                         checked={checked}
                         onChange={() => onToggleMultiVariant(group.id, option.id)}
                       />
-                      <span className="cfg-option-card__body">
-                        <span className="cfg-option-card__title-row">
-                          <span className="cfg-option-card__title">
-                            {option.label}
-                          </span>
-                          <span className="cfg-option-card__delta tabular-nums">
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900">
+                          <span>{option.label}</span>
+                          <span className="shrink-0 font-semibold text-slate-600 tabular-nums">
                             {formatOptionDelta(option.priceDelta)}
                           </span>
                         </span>
                         {option.description ? (
-                          <span className="cfg-option-card__desc">
+                          <span className="text-[11px] text-slate-500">
                             {option.description}
                           </span>
                         ) : null}
@@ -94,14 +98,21 @@ export function VariantSelector({
         const selectedId = typeof current === 'string' ? current : '';
 
         return (
-          <fieldset key={group.id} className="cfg-variant-group">
-            <legend className="cfg-variant-group__legend">{group.label}</legend>
+          <fieldset
+            key={group.id}
+            className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white p-3"
+          >
+            <legend className="text-xs font-bold text-slate-900">
+              {group.label}
+            </legend>
             {group.helperText ? (
-              <p className="cfg-variant-group__helper">{group.helperText}</p>
+              <p className="text-[11px] leading-snug text-slate-500">
+                {group.helperText}
+              </p>
             ) : null}
 
             <div
-              className="cfg-option-list"
+              className="flex flex-col gap-1.5"
               role="radiogroup"
               aria-label={group.label}
             >
@@ -114,41 +125,47 @@ export function VariantSelector({
                     role="radio"
                     aria-checked={isSelected}
                     className={[
-                      'cfg-option-card',
-                      isSelected ? 'cfg-option-card--selected' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                      'flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition-all',
+                      isSelected
+                        ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600/20'
+                        : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50',
+                    ].join(' ')}
                     onClick={() => onSelectSingleVariant(group.id, option.id)}
                   >
-                    <span className="cfg-option-card__radio" aria-hidden="true">
-                      {isSelected ? <Icon name="check" size={14} /> : null}
+                    <span
+                      className={[
+                        'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
+                        isSelected
+                          ? 'border-blue-700 bg-blue-700 text-white'
+                          : 'border-slate-300 bg-white',
+                      ].join(' ')}
+                      aria-hidden="true"
+                    >
+                      {isSelected ? <Icon name="check" size={11} /> : null}
                     </span>
 
                     {option.swatchColor ? (
                       <span
-                        className="cfg-option-card__swatch"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-slate-900/20"
                         style={{ backgroundColor: option.swatchColor }}
                         aria-hidden="true"
                       />
                     ) : null}
 
-                    <span className="cfg-option-card__body">
-                      <span className="cfg-option-card__title-row">
-                        <span className="cfg-option-card__title">
-                          {option.label}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span>{option.label}</span>
                           {option.badge ? (
-                            <Badge variant="primary" className="cfg-inline-badge">
-                              {option.badge}
-                            </Badge>
+                            <Badge variant="primary">{option.badge}</Badge>
                           ) : null}
                         </span>
-                        <span className="cfg-option-card__delta tabular-nums">
+                        <span className="shrink-0 font-semibold text-slate-600 tabular-nums">
                           {formatOptionDelta(option.priceDelta)}
                         </span>
                       </span>
                       {option.description ? (
-                        <span className="cfg-option-card__desc">
+                        <span className="text-[11px] text-slate-500">
                           {option.description}
                         </span>
                       ) : null}
@@ -162,65 +179,63 @@ export function VariantSelector({
       })}
 
       {/* Quantity Selector */}
-      <div className="cfg-variant-group">
-        <div className="cfg-quantity-row">
-          <FormField
-            label="Order Quantity"
-            htmlFor={quantityInputId}
-            helperText={tierHint ? `Volume discounts: ${tierHint}` : undefined}
-          >
-            <div className="cfg-quantity-stepper">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="minus"
-                aria-label="Decrease quantity"
-                onClick={() =>
-                  onChangeQuantity(Math.max(1, state.quantity - 1))
-                }
-              >
-                <span className="sr-only">Decrease</span>
-              </Button>
-              <input
-                id={quantityInputId}
-                type="number"
-                min={1}
-                max={999}
-                className="cfg-quantity-input tabular-nums"
-                value={state.quantity}
-                onChange={(e) => {
-                  const parsed = Math.round(Number(e.target.value));
-                  onChangeQuantity(
-                    Number.isFinite(parsed)
-                      ? Math.min(999, Math.max(1, parsed))
-                      : 1
-                  );
-                }}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                icon="plus"
-                aria-label="Increase quantity"
-                onClick={() =>
-                  onChangeQuantity(Math.min(999, state.quantity + 1))
-                }
-              >
-                <span className="sr-only">Increase</span>
-              </Button>
-            </div>
-          </FormField>
-        </div>
+      <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+        <FormField
+          label="Order Quantity"
+          htmlFor={quantityInputId}
+          helperText={tierHint ? `Volume discounts: ${tierHint}` : undefined}
+        >
+          <div className="inline-flex items-center gap-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="minus"
+              aria-label="Decrease quantity"
+              onClick={() => onChangeQuantity(Math.max(1, state.quantity - 1))}
+            >
+              <span className="sr-only">Decrease</span>
+            </Button>
+            <input
+              id={quantityInputId}
+              type="number"
+              min={1}
+              max={999}
+              className="h-9 w-20 rounded-lg border border-slate-200 bg-white text-center text-sm font-bold text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              value={state.quantity}
+              onChange={(e) => {
+                const parsed = Math.round(Number(e.target.value));
+                onChangeQuantity(
+                  Number.isFinite(parsed)
+                    ? Math.min(999, Math.max(1, parsed))
+                    : 1
+                );
+              }}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon="plus"
+              aria-label="Increase quantity"
+              onClick={() =>
+                onChangeQuantity(Math.min(999, state.quantity + 1))
+              }
+            >
+              <span className="sr-only">Increase</span>
+            </Button>
+          </div>
+        </FormField>
       </div>
 
       {/* Customer Production Note */}
-      <div className="cfg-variant-group">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-3">
         <FormField
           label="Production & Artwork Note"
           optional
           helperText="Add Pantone/color matching requests, event deadline, or printing instructions."
         >
           <textarea
+            rows={3}
+            className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             value={state.customerNote}
             placeholder="Example: Please match royal blue closely to PMS 286C."
             onChange={(e) => onChangeCustomerNote(e.target.value)}

@@ -187,27 +187,25 @@ export function SectionCanvas2D({
     customization.imageLayers.length === 0;
 
   return (
-    <div className="editor2d-canvas-card">
-      <div className="editor2d-canvas-header">
-        <span className="editor2d-canvas-title">
+    <div className="flex flex-col gap-2 rounded-xl border border-slate-200/90 bg-white p-2.5 shadow-2xs">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <span className="text-xs font-bold text-slate-900">
           2D Print Canvas — {section.label}
         </span>
-        <span className="editor2d-canvas-dims tabular-nums">
-          {canvasSize.width} × {canvasSize.height} px · Drag layers to position
+        <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+          {canvasSize.width} × {canvasSize.height} px · Drag to place
         </span>
       </div>
 
-      <div className="editor2d-canvas-stage">
+      <div className="relative flex min-h-44 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100/80 p-2">
         <canvas
           ref={canvasRef}
           width={canvasSize.width}
           height={canvasSize.height}
           className={[
-            'editor2d-canvas-element',
-            isDragging ? 'editor2d-canvas-element--dragging' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
+            'block max-h-52 max-w-full rounded-md border border-slate-300/70 bg-white shadow-xs touch-none',
+            isDragging ? 'cursor-grabbing' : 'cursor-grab',
+          ].join(' ')}
           aria-label={`${section.label} 2D artwork editor`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -216,12 +214,12 @@ export function SectionCanvas2D({
         />
 
         {isEmpty ? (
-          <div className="editor2d-canvas-empty-overlay">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2">
             <EmptyState
-              className="editor2d-canvas-empty-card"
+              className="pointer-events-auto max-w-[92%] py-3"
               icon="layers"
               title={`No text or artwork on ${section.label} yet`}
-              description="Add your company logo, headline text, or try a ready-made sample badge."
+              description="Add a logo, headline text, or pick a ready-made sample below."
               actions={
                 <>
                   {onQuickAddLogo ? (
@@ -262,11 +260,11 @@ export function SectionCanvas2D({
       </div>
 
       {section.shape === 'triangle-roof' ? (
-        <div className="editor2d-canvas-guide">
-          <Icon name="info" size={16} />
+        <div className="flex items-start gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] leading-snug text-sky-900">
+          <Icon name="info" size={14} className="mt-0.5 shrink-0 text-sky-700" />
           <span>
-            Shaded corners wrap along roof seams. Keep logos and headlines inside
-            the dashed blue triangle safe zone.
+            Shaded corners wrap along roof seams. Keep logos inside the dashed
+            blue triangle safe zone.
           </span>
         </div>
       ) : null}

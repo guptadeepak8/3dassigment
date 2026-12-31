@@ -27,15 +27,25 @@ export function SectionSelector({
   }
 
   return (
-    <div className="editor2d-selector" role="region" aria-label="Product sections">
+    <div
+      className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5"
+      role="region"
+      aria-label="Product sections"
+    >
       {GROUP_ORDER.map((groupName) => {
         const items = grouped.get(groupName);
         if (!items || items.length === 0) return null;
 
         return (
-          <div key={groupName} className="editor2d-selector__group">
-            <span className="editor2d-selector__group-title">{groupName}</span>
-            <div className="editor2d-selector__list" role="group" aria-label={`${groupName} sections`}>
+          <div key={groupName} className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              {groupName}
+            </span>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label={`${groupName} sections`}
+            >
               {items.map((section) => {
                 const customization = state.sections[section.id];
                 const bg = customization?.backgroundColor ?? section.defaultBackground;
@@ -52,23 +62,23 @@ export function SectionSelector({
                     key={section.id}
                     type="button"
                     className={[
-                      'editor2d-selector__pill',
-                      isActive ? 'editor2d-selector__pill--active' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                      'inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150',
+                      isActive
+                        ? 'border-blue-600 bg-blue-50 text-blue-800 shadow-2xs ring-1 ring-blue-600/20'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+                    ].join(' ')}
                     aria-pressed={isActive}
                     onClick={() => onSelectSection(section.id)}
                   >
                     <span
-                      className="editor2d-selector__swatch"
+                      className="h-3 w-3 shrink-0 rounded-full border border-slate-900/20"
                       style={{ backgroundColor: bg }}
                       aria-hidden="true"
                     />
                     <span>{section.label}</span>
                     {isCustomized ? (
                       <span
-                        className="editor2d-selector__custom-dot"
+                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-bold text-white"
                         title={
                           layerCount > 0
                             ? `${layerCount} custom layer${layerCount > 1 ? 's' : ''}`

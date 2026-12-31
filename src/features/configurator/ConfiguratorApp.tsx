@@ -5,7 +5,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import { loadSampleArtworkAsDataUrl, SAMPLE_ARTWORKS } from '../../core/assets/samples';
+import {
+  loadSampleArtworkAsDataUrl,
+  SAMPLE_ARTWORKS,
+} from '../../core/assets/samples';
 import {
   DEFAULT_PRODUCT_ID,
   getProductSchemaById,
@@ -36,7 +39,7 @@ import type {
 import { FormField } from '../../shared/patterns/FormField';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
-import { Icon } from '../../shared/ui/Icon';
+import { Icon, type IconName } from '../../shared/ui/Icon';
 import { Toast, type ToastMessage } from '../../shared/ui/Toast';
 import type { HitTestResult } from '../compositor/hitTest2D';
 import { SectionCanvas2D } from '../editor2d/SectionCanvas2D';
@@ -45,7 +48,6 @@ import {
   SectionControls,
 } from '../editor2d/SectionControls';
 import { SectionSelector } from '../editor2d/SectionSelector';
-import '../editor2d/editor2d.css';
 import {
   buildProductionPdfFilename,
   generateProductionPdf,
@@ -59,10 +61,39 @@ import { CAMERA_PRESETS } from '../preview3d/cameraPresets';
 import { CartPayloadModal } from './CartPayloadModal';
 import { PriceSummaryBar } from './PriceSummaryBar';
 import { VariantSelector } from './VariantSelector';
-import './configurator.css';
 import { useIframeBridge } from './useIframeBridge';
 
 type WorkspaceTab = 'customize' | 'options' | 'save';
+
+const SIDE_RAIL_TABS: Array<{
+  id: WorkspaceTab;
+  shortLabel: string;
+  accessibleLabel: string;
+  panelTitle: string;
+  icon: IconName;
+}> = [
+  {
+    id: 'customize',
+    shortLabel: 'Design',
+    accessibleLabel: '1. Customize Sections',
+    panelTitle: 'Design & Panels',
+    icon: 'layers',
+  },
+  {
+    id: 'options',
+    shortLabel: 'Options',
+    accessibleLabel: '2. Options & Accessories',
+    panelTitle: 'Options & Accessories',
+    icon: 'sliders',
+  },
+  {
+    id: 'save',
+    shortLabel: 'Save',
+    accessibleLabel: '3. Save & Export',
+    panelTitle: 'Save & Export',
+    icon: 'save',
+  },
+];
 
 export interface ConfiguratorAppProps {
   services?: Partial<ServiceBundle>;
@@ -98,6 +129,7 @@ function ConfiguratorWorkspace({
     null
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('customize');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   // 3D Viewport state
   const viewportRef = useRef<ThreeViewportHandle | null>(null);
@@ -230,6 +262,9 @@ function ConfiguratorWorkspace({
     [currentSection, state.selectedVariants]
   );
 
+  const activeTabMeta =
+    SIDE_RAIL_TABS.find((t) => t.id === activeTab) ?? SIDE_RAIL_TABS[0];
+
   const handleSwitchProduct = (nextProductId: string) => {
     if (nextProductId === productId) return;
     const nextSchema = getProductSchemaById(nextProductId);
@@ -241,6 +276,7 @@ function ConfiguratorWorkspace({
     setWebglError(null);
     setIsModelReady(false);
     setActiveTab('customize');
+    setSidebarOpen(true);
   };
 
   const updateStateWithTimestamp = useCallback(
@@ -257,6 +293,7 @@ function ConfiguratorWorkspace({
     setSelectedSectionId(sectionId);
     setSelectedLayer(null);
     setActiveTab('customize');
+    setSidebarOpen(true);
   }, []);
 
   const handleChangeBackground = (hex: string) => {
@@ -681,126 +718,93 @@ function ConfiguratorWorkspace({
     }
   };
 
+  const handleSelectSideTab = (tabId: WorkspaceTab) => {
+    if (activeTab === tabId && sidebarOpen) {
+      setSidebarOpen(false);
+    } else {
+      setActiveTab(tabId);
+      setSidebarOpen(true);
+    }
+  };
+
   return (
     <div
+      ref={contentRef}
       className={[
-        'cfg-shell',
-        isEmbed ? 'cfg-shell--embed' : '',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+        'studio-dot-grid relative flex w-full flex-col text-slate-900',
+        isEmbed
+          ? 'min-h-[720px] lg:h-[760px] lg:overflow-hidden'
+          : 'min-h-screen lg:h-screen lg:overflow-hidden',
+      ].join(' ')}
     >
-      <div ref={contentRef} className="cfg-content">
-        {/* Product Header */}
-        <header className="cfg-header">
-          <div className="cfg-header__info">
-            <div className="cfg-header__badges">
-              <Badge variant="success" icon="check">
-                {schema.warrantyBadge}
-              </Badge>
-              <Badge variant="primary" icon="info">
-                {schema.productionBadge}
-              </Badge>
-              <Badge variant="neutral">No Setup Fees</Badge>
-            </div>
-            <h1 className="cfg-header__title">{schema.name}</h1>
-            <p className="cfg-header__tagline">{schema.tagline}</p>
-          </div>
-
-          {allowProductSwitch && schemas.length > 1 ? (
-            <div className="cfg-switcher">
-              <span className="cfg-switcher__label">
-                Switch Product Schema
-              </span>
-              <div
-                className="cfg-switcher__pills"
-                role="group"
-                aria-label="Product switcher"
-              >
-                {schemas.map((item) => (
-                  <Button
-                    key={item.id}
-                    variant={item.id === productId ? 'primary' : 'secondary'}
-                    size="sm"
-                    aria-pressed={item.id === productId}
-                    onClick={() => handleSwitchProduct(item.id)}
-                  >
-                    {item.id === 'canopy-tent-10x10'
-                      ? 'Canopy Tent 10x10'
-                      : '6ft Table Throw'}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </header>
-
-        {/* Main Two-Column / Responsive Workspace */}
-        <main className="cfg-layout">
-          {/* 3D Interactive Stage */}
-          <section
-            className="cfg-stage-area cfg-stage-card"
-            aria-label="3D live product preview"
+      {/* Full-Bleed 3D Interactive Canvas Stage (Excalidraw-style spatial canvas) */}
+      <section
+        aria-label="3D live product preview"
+        className={[
+          'relative h-[400px] w-full shrink-0 transition-[padding] duration-200 sm:h-[460px] lg:absolute lg:inset-0 lg:h-full',
+          sidebarOpen ? 'lg:pl-[475px] xl:pl-[510px]' : 'lg:pl-[92px]',
+        ].join(' ')}
+      >
+        {!isModelReady && !webglError ? (
+          <div
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+            role="status"
           >
-            <div className="cfg-stage-card__bar">
-              <h2 className="cfg-stage-card__title">
-                <Icon name="camera" size={16} />
-                <span>Live 3D Preview</span>
-              </h2>
-              <Button
-                variant={orbitLocked ? 'primary' : 'secondary'}
-                size="sm"
-                icon={orbitLocked ? 'lock' : 'unlock'}
-                aria-pressed={orbitLocked}
-                onClick={() => setOrbitLocked((locked) => !locked)}
-              >
-                {orbitLocked ? 'Unlock 3D Orbit' : 'Lock 3D Orbit'}
-              </Button>
-            </div>
+            <span className="rounded-xl border border-slate-200 bg-white/90 px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm backdrop-blur-sm">
+              Loading 3D product preview...
+            </span>
+          </div>
+        ) : null}
 
-            <div className="cfg-viewport-frame">
-              {!isModelReady && !webglError ? (
-                <div className="cfg-viewport-skeleton" role="status">
-                  <span>Loading 3D product preview...</span>
-                </div>
-              ) : null}
+        <ThreeViewport
+          key={`${schema.id}-${viewportKey}`}
+          ref={viewportRef}
+          schema={schema}
+          state={state}
+          selectedSectionId={currentSection.id}
+          onSelectSection={handleSelectSectionFrom3D}
+          orbitLocked={orbitLocked}
+          onModelReadyChange={setIsModelReady}
+          onWebglError={(msg) => setWebglError(msg)}
+          className="h-full w-full"
+        />
 
-              <ThreeViewport
-                key={`${schema.id}-${viewportKey}`}
-                ref={viewportRef}
-                schema={schema}
-                state={state}
-                selectedSectionId={currentSection.id}
-                onSelectSection={handleSelectSectionFrom3D}
-                orbitLocked={orbitLocked}
-                onModelReadyChange={setIsModelReady}
-                onWebglError={(msg) => setWebglError(msg)}
-              />
-            </div>
-
-            {webglError ? (
-              <div className="cfg-inline-error" role="alert">
-                <Icon name="alert" size={18} />
-                <div className="cfg-inline-error__content">
-                  <p>{webglError}</p>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon="refresh"
-                    onClick={() => {
-                      setWebglError(null);
-                      setIsModelReady(false);
-                      setViewportKey((k) => k + 1);
-                    }}
-                  >
-                    Retry 3D View
-                  </Button>
-                </div>
+        {webglError ? (
+          <div
+            className="absolute bottom-20 left-1/2 z-20 flex max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/95 p-3 text-xs text-red-800 shadow-lg backdrop-blur-sm"
+            role="alert"
+          >
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+            <div className="flex flex-col gap-2">
+              <p>{webglError}</p>
+              <div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="refresh"
+                  onClick={() => {
+                    setWebglError(null);
+                    setIsModelReady(false);
+                    setViewportKey((k) => k + 1);
+                  }}
+                >
+                  Retry 3D View
+                </Button>
               </div>
-            ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Bottom-Center Floating Camera & Orbit Dock */}
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex justify-center lg:left-auto lg:right-4 lg:inset-x-auto">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 shadow-md backdrop-blur-md">
+            <span className="hidden items-center gap-1.5 border-r border-slate-200 pr-2.5 text-xs font-semibold text-slate-700 xl:inline-flex">
+              <Icon name="camera" size={14} className="text-blue-700" />
+              <span>{currentSection.label}</span>
+            </span>
 
             <div
-              className="cfg-camera-presets"
+              className="flex flex-wrap items-center gap-1"
               role="group"
               aria-label="3D camera angles"
             >
@@ -808,7 +812,7 @@ function ConfiguratorWorkspace({
                 <button
                   key={preset.id}
                   type="button"
-                  className="cfg-preset-pill"
+                  className="min-h-8 rounded-xl px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
                   onClick={() =>
                     viewportRef.current?.setCameraPreset(preset.id)
                   }
@@ -818,63 +822,179 @@ function ConfiguratorWorkspace({
               ))}
             </div>
 
-            <p className="cfg-stage-hint">
-              Drag to rotate in 3D, use camera pills to jump angles, or tap any
-              face on the model to edit that section.
-            </p>
-          </section>
+            <div className="h-5 w-px bg-slate-200" aria-hidden="true" />
 
-          {/* Right Customizer Tabs */}
-          <section
-            className="cfg-workspace-area"
-            aria-label="Product customization steps"
+            <Button
+              variant={orbitLocked ? 'primary' : 'ghost'}
+              size="sm"
+              icon={orbitLocked ? 'lock' : 'unlock'}
+              aria-pressed={orbitLocked}
+              onClick={() => setOrbitLocked((locked) => !locked)}
+            >
+              {orbitLocked ? 'Unlock 3D Orbit' : 'Lock 3D Orbit'}
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Top Floating Header Bar (Left: Product Title & Switcher | Right: Corner Price Tag Pill) */}
+      <header className="pointer-events-none relative z-30 flex flex-wrap items-start justify-between gap-2.5 p-3 lg:p-4">
+        {/* Top-Left Floating Brand & Schema Switcher Pill */}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2 shadow-md backdrop-blur-md">
+          <div className="flex flex-col">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
+                {schema.name}
+              </h1>
+              <Badge variant="success" icon="check">
+                {schema.warrantyBadge}
+              </Badge>
+            </div>
+            <p className="hidden text-[11px] text-slate-500 sm:block">
+              Tap any panel on the 3D model or pick from the side tab to customize
+            </p>
+          </div>
+
+          {allowProductSwitch && schemas.length > 1 ? (
+            <div
+              className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-0.5"
+              role="group"
+              aria-label="Product switcher"
+            >
+              {schemas.map((item) => {
+                const isSelected = item.id === productId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={[
+                      'rounded-lg px-2.5 py-1 text-xs font-semibold transition-all',
+                      isSelected
+                        ? 'bg-white text-blue-700 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900',
+                    ].join(' ')}
+                    onClick={() => handleSwitchProduct(item.id)}
+                  >
+                    {item.id === 'canopy-tent-10x10'
+                      ? 'Canopy Tent 10x10'
+                      : '6ft Table Throw'}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Top-Right Floating Corner Price Tag Pill + Expandable Summary Drawer */}
+        <div className="pointer-events-auto ml-auto">
+          <PriceSummaryBar
+            quote={quote}
+            isQuoteLoading={isQuoteLoading}
+            quoteError={quoteError}
+            onRetryQuote={() => setQuoteRetryTick((t) => t + 1)}
+            onSaveDesign={handleSaveDesign}
+            onLoadDraft={handleLoadDraft}
+            savedDrafts={savedDrafts}
+            isSavingDraft={isSavingDraft}
+            onExportJson={handleExportJson}
+            onImportJson={handleImportJson}
+            onDownloadPdf={handleDownloadPdf}
+            isExportingPdf={isExportingPdf}
+            onAddToCart={handleAddToCart}
+            isSubmittingCart={isSubmittingCart}
+          />
+        </div>
+      </header>
+
+      {/* Left Excalidraw-Style Vertical Side Tab Rail + Collapsible Floating Studio Drawer */}
+      <main
+        aria-label="Product customization steps"
+        className="pointer-events-none relative z-20 flex flex-1 flex-col gap-2.5 px-3 pb-4 lg:flex-row lg:items-start lg:overflow-hidden lg:px-4 lg:pb-4"
+      >
+        {/* Side Tab Rail (Horizontal bar on mobile, slim vertical dock on desktop) */}
+        <nav
+          aria-label="Configurator steps"
+          role="tablist"
+          className="pointer-events-auto flex shrink-0 items-center justify-between gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-md backdrop-blur-md lg:w-[74px] lg:flex-col lg:justify-start"
+        >
+          <div className="flex flex-1 items-center gap-1 lg:w-full lg:flex-col">
+            {SIDE_RAIL_TABS.map((tab) => {
+              const isSelected = activeTab === tab.id && sidebarOpen;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  aria-label={tab.accessibleLabel}
+                  className={[
+                    'flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-[11px] font-semibold transition-all lg:w-full lg:flex-none',
+                    isSelected
+                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/25'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                  ].join(' ')}
+                  onClick={() => handleSelectSideTab(tab.id)}
+                >
+                  <Icon name={tab.icon} size={18} />
+                  <span>{tab.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden h-px w-10 bg-slate-200 lg:my-1 lg:block" />
+
+          <button
+            type="button"
+            className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 lg:w-full"
+            aria-label={sidebarOpen ? 'Collapse side panel' : 'Expand side panel'}
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
           >
-            <div className="cfg-tabs" role="tablist" aria-label="Configurator steps">
+            <Icon name="panel-left" size={17} />
+            <span>{sidebarOpen ? 'Hide' : 'Open'}</span>
+          </button>
+        </nav>
+
+        {/* Collapsible Floating Studio Inspector Drawer */}
+        {sidebarOpen ? (
+          <section
+            role="tabpanel"
+            aria-label={activeTabMeta.panelTitle}
+            className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-xl backdrop-blur-md lg:max-h-full lg:w-[390px] xl:w-[420px]"
+          >
+            {/* Compact Panel Header */}
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                  <Icon name={activeTabMeta.icon} size={15} />
+                </span>
+                <div>
+                  <h2 className="text-xs font-extrabold tracking-tight text-slate-900">
+                    {activeTabMeta.panelTitle}
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    {activeTab === 'customize'
+                      ? `Editing ${currentSection.label}`
+                      : activeTab === 'options'
+                        ? 'Hardware, walls, accessories & qty'
+                        : 'Drafts, JSON backup & PDF spec'}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                role="tab"
-                aria-selected={activeTab === 'customize'}
-                className={[
-                  'cfg-tab-btn',
-                  activeTab === 'customize' ? 'cfg-tab-btn--active' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => setActiveTab('customize')}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Hide side panel"
+                onClick={() => setSidebarOpen(false)}
               >
-                1. Customize Sections
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'options'}
-                className={[
-                  'cfg-tab-btn',
-                  activeTab === 'options' ? 'cfg-tab-btn--active' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => setActiveTab('options')}
-              >
-                2. Options & Accessories
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'save'}
-                className={[
-                  'cfg-tab-btn',
-                  activeTab === 'save' ? 'cfg-tab-btn--active' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => setActiveTab('save')}
-              >
-                3. Save & Export
+                <Icon name="x" size={15} />
               </button>
             </div>
 
-            <div className="cfg-tab-panel" role="tabpanel">
+            {/* Scrollable Panel Body */}
+            <div className="studio-scroll flex flex-1 flex-col gap-3 overflow-y-auto p-3">
               {activeTab === 'customize' ? (
                 <>
                   <SectionSelector
@@ -943,16 +1063,16 @@ function ConfiguratorWorkspace({
               ) : null}
 
               {activeTab === 'save' ? (
-                <div className="cfg-save-tab">
-                  <div className="cfg-save-card">
-                    <h3 className="cfg-save-card__title">
+                <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3">
+                    <h3 className="text-xs font-bold text-slate-900">
                       Save & Resume Designs
                     </h3>
-                    <p className="pattern-field__helper">
-                      Store snapshots locally or download a portable JSON
-                      configuration file to share with teammates.
+                    <p className="text-xs leading-relaxed text-slate-500">
+                      Save drafts locally, export your production PDF spec, or
+                      download a portable JSON configuration file.
                     </p>
-                    <div className="cfg-summary-card__secondary-actions">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         variant="primary"
                         size="sm"
@@ -961,7 +1081,17 @@ function ConfiguratorWorkspace({
                         disabled={!quote}
                         onClick={() => void handleSaveDesign()}
                       >
-                        Save Current Snapshot
+                        Save Design
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon="download"
+                        loading={isExportingPdf}
+                        disabled={!quote}
+                        onClick={() => void handleDownloadPdf()}
+                      >
+                        Download PDF Spec
                       </Button>
                       <Button
                         variant="secondary"
@@ -980,16 +1110,49 @@ function ConfiguratorWorkspace({
                         Reset All Sections
                       </Button>
                     </div>
+
+                    {savedDrafts.length > 0 ? (
+                      <div className="mt-1 border-t border-slate-100 pt-2.5">
+                        <span className="mb-1.5 block text-[11px] font-bold text-slate-600 uppercase">
+                          Saved Drafts ({savedDrafts.length})
+                        </span>
+                        <ul className="flex flex-col gap-1.5">
+                          {savedDrafts.map((draft) => (
+                            <li
+                              key={draft.draftId}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
+                            >
+                              <div className="flex min-w-0 flex-col">
+                                <strong className="truncate text-slate-900">
+                                  {draft.draftId}
+                                </strong>
+                                <span className="text-[11px] text-slate-500">
+                                  {new Date(draft.savedAt).toLocaleString()}
+                                </span>
+                              </div>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => void handleLoadDraft(draft.draftId)}
+                              >
+                                Load
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                   </div>
 
-                  <div className="cfg-save-card">
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3">
                     <FormField
                       label="Paste Configuration JSON"
                       helperText="Paste a previously exported JSON configuration to restore it immediately."
                       error={jsonPasteError}
                     >
                       <textarea
-                        className="cfg-json-textarea"
+                        rows={5}
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                         value={jsonPasteValue}
                         placeholder='{"schemaVersion":1,"productId":"canopy-tent-10x10",...}'
                         onChange={(e) => {
@@ -1029,28 +1192,8 @@ function ConfiguratorWorkspace({
               ) : null}
             </div>
           </section>
-
-          {/* Price Quote & Checkout Actions */}
-          <div className="cfg-summary-area">
-            <PriceSummaryBar
-              quote={quote}
-              isQuoteLoading={isQuoteLoading}
-              quoteError={quoteError}
-              onRetryQuote={() => setQuoteRetryTick((t) => t + 1)}
-              onSaveDesign={handleSaveDesign}
-              onLoadDraft={handleLoadDraft}
-              savedDrafts={savedDrafts}
-              isSavingDraft={isSavingDraft}
-              onExportJson={handleExportJson}
-              onImportJson={handleImportJson}
-              onDownloadPdf={handleDownloadPdf}
-              isExportingPdf={isExportingPdf}
-              onAddToCart={handleAddToCart}
-              isSubmittingCart={isSubmittingCart}
-            />
-          </div>
-        </main>
-      </div>
+        ) : null}
+      </main>
 
       <CartPayloadModal
         open={cartModalOpen}

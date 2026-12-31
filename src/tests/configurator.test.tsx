@@ -185,10 +185,14 @@ describe('ConfiguratorApp integration flows', () => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$664.00');
     });
 
+    // Open the floating corner Price Summary drawer to Save & Load drafts
+    fireEvent.click(screen.getByRole('button', { name: /View price summary/i }));
+    const summaryDrawer = screen.getByRole('complementary', { name: 'Price summary drawer' });
+
     // Save Design via CrmService
-    fireEvent.click(screen.getByRole('button', { name: 'Save Design' }));
+    fireEvent.click(within(summaryDrawer).getByRole('button', { name: 'Save Design' }));
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Load Saved Design \(1\)/i })).toBeInTheDocument();
+      expect(within(summaryDrawer).getByRole('button', { name: /Load Saved Design \(1\)/i })).toBeInTheDocument();
     });
 
     // Change Front Roof back to Pure White (#FFFFFF) -> $649.00
@@ -197,11 +201,21 @@ describe('ConfiguratorApp integration flows', () => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$649.00');
     });
 
-    // Load Saved Design -> restores Royal Blue (#664.00)
-    fireEvent.click(screen.getByRole('button', { name: /Load Saved Design \(1\)/i }));
+    // Load Saved Design -> restores Royal Blue ($664.00)
+    fireEvent.click(within(summaryDrawer).getByRole('button', { name: /Load Saved Design \(1\)/i }));
     await waitFor(() => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$664.00');
     });
+
+    // Close the corner Price Summary drawer before clicking Add to Cart
+    fireEvent.click(within(summaryDrawer).getByRole('button', { name: 'Close price summary' }));
+    expect(screen.queryByRole('complementary', { name: 'Price summary drawer' })).not.toBeInTheDocument();
+
+    // Collapse & expand the Excalidraw-style left side panel
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse side panel' }));
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand side panel' }));
+    expect(screen.getByRole('tabpanel')).toBeInTheDocument();
 
     // Trigger Add to Cart -> opens CartPayloadModal with plain-English confirmation & collapsed <details>
     fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }));

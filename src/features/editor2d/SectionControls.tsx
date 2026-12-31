@@ -42,6 +42,9 @@ const FONT_OPTIONS = [
   { label: 'Technical Mono (Courier)', value: '"Courier New", monospace' },
 ];
 
+const INPUT_CLS =
+  'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20';
+
 function isLightHex(hex: string): boolean {
   const clean = hex.replace('#', '');
   if (clean.length !== 6) return false;
@@ -192,17 +195,23 @@ export function SectionControls({
       section.defaultBackground.toUpperCase();
 
   return (
-    <div className="editor2d-controls">
+    <div className="flex flex-col gap-3">
       {/* 1. Fabric Background Color */}
-      <section className="editor2d-panel" aria-label="Section color">
-        <div className="editor2d-panel__header">
-          <h3 className="editor2d-panel__title">
-            <Icon name="palette" size={16} />
+      <section
+        className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3"
+        aria-label="Section color"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+            <Icon name="palette" size={15} className="text-blue-700" />
             <span>Fabric Color — {section.label}</span>
           </h3>
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+            {customization.backgroundColor.toUpperCase()}
+          </span>
         </div>
 
-        <div className="editor2d-swatches" role="group" aria-label="Color presets">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Color presets">
           {schema.colorPresets.map((preset) => {
             const isSelected =
               customization.backgroundColor.toUpperCase() ===
@@ -212,11 +221,11 @@ export function SectionControls({
                 key={preset.hex}
                 type="button"
                 className={[
-                  'editor2d-swatch-btn',
-                  isSelected ? 'editor2d-swatch-btn--active' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
+                  'flex h-8 w-8 items-center justify-center rounded-lg border transition-transform duration-100 hover:scale-105',
+                  isSelected
+                    ? 'border-blue-700 ring-2 ring-blue-600/35'
+                    : 'border-slate-900/15',
+                ].join(' ')}
                 style={{ backgroundColor: preset.hex }}
                 aria-label={`${preset.name} (${preset.hex})`}
                 aria-pressed={isSelected}
@@ -226,7 +235,7 @@ export function SectionControls({
                 {isSelected ? (
                   <Icon
                     name="check"
-                    size={16}
+                    size={15}
                     style={{
                       color: isLightHex(preset.hex) ? '#0F172A' : '#FFFFFF',
                     }}
@@ -235,217 +244,28 @@ export function SectionControls({
               </button>
             );
           })}
-        </div>
 
-        <div className="editor2d-color-row">
-          <FormField label="Custom Hex Color">
+          <label className="ml-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+            <span>Custom</span>
             <input
               type="color"
-              className="editor2d-color-input"
+              aria-label="Custom Hex Color"
+              className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
               value={customization.backgroundColor}
               onChange={(e) => onChangeBackground(e.target.value)}
             />
-          </FormField>
-          <span className="editor2d-color-hex tabular-nums">
-            {customization.backgroundColor.toUpperCase()}
-          </span>
+          </label>
         </div>
       </section>
 
-      {/* 2. Text Layers */}
-      <section className="editor2d-panel" aria-label="Text layers">
-        <div className="editor2d-panel__header">
-          <h3 className="editor2d-panel__title">
-            <Icon name="text" size={16} />
-            <span>Text Layers ({customization.textLayers.length})</span>
-          </h3>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="plus"
-            onClick={handleAddText}
-          >
-            Add Text
-          </Button>
-        </div>
-
-        {customization.textLayers.length > 0 ? (
-          <>
-            <div className="editor2d-layer-pills" role="group" aria-label="Select text layer">
-              {customization.textLayers.map((layer, index) => {
-                const isSelected = activeTextLayer?.id === layer.id;
-                return (
-                  <button
-                    key={layer.id}
-                    type="button"
-                    className={[
-                      'editor2d-layer-pill',
-                      isSelected ? 'editor2d-layer-pill--active' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    aria-pressed={isSelected}
-                    onClick={() =>
-                      onSelectLayer({ kind: 'text', layerId: layer.id })
-                    }
-                  >
-                    <span>
-                      Text {index + 1}:{' '}
-                      {(layer.text || 'Untitled').slice(0, 14)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {activeTextLayer ? (
-              <div className="editor2d-layer-editor">
-                <FormField label="Text Content">
-                  <input
-                    type="text"
-                    value={activeTextLayer.text}
-                    onChange={(e) =>
-                      onUpdateTextLayer(activeTextLayer.id, {
-                        text: e.target.value,
-                      })
-                    }
-                  />
-                </FormField>
-
-                <div className="editor2d-grid-2">
-                  <FormField label="Font Style">
-                    <select
-                      value={activeTextLayer.fontFamily}
-                      onChange={(e) =>
-                        onUpdateTextLayer(activeTextLayer.id, {
-                          fontFamily: e.target.value,
-                        })
-                      }
-                    >
-                      {FONT_OPTIONS.map((font) => (
-                        <option key={font.value} value={font.value}>
-                          {font.label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-
-                  <div className="editor2d-color-row">
-                    <FormField label="Text Color">
-                      <input
-                        type="color"
-                        className="editor2d-color-input"
-                        value={activeTextLayer.color}
-                        onChange={(e) =>
-                          onUpdateTextLayer(activeTextLayer.id, {
-                            color: e.target.value,
-                          })
-                        }
-                      />
-                    </FormField>
-                    <Button
-                      variant={activeTextLayer.uppercase ? 'primary' : 'secondary'}
-                      size="sm"
-                      aria-pressed={activeTextLayer.uppercase}
-                      onClick={() =>
-                        onUpdateTextLayer(activeTextLayer.id, {
-                          uppercase: !activeTextLayer.uppercase,
-                        })
-                      }
-                    >
-                      AA Uppercase
-                    </Button>
-                  </div>
-                </div>
-
-                <FormField label="Font Size">
-                  <div className="editor2d-range-row">
-                    <input
-                      type="range"
-                      min={18}
-                      max={160}
-                      step={2}
-                      value={activeTextLayer.fontSizePx}
-                      onChange={(e) =>
-                        onUpdateTextLayer(activeTextLayer.id, {
-                          fontSizePx: Number(e.target.value),
-                        })
-                      }
-                    />
-                    <span className="editor2d-range-val tabular-nums">
-                      {activeTextLayer.fontSizePx} px
-                    </span>
-                  </div>
-                </FormField>
-
-                <div className="editor2d-grid-3">
-                  <FormField label="Horizontal X%">
-                    <input
-                      type="number"
-                      min={2}
-                      max={98}
-                      value={Math.round(activeTextLayer.x * 100)}
-                      onChange={(e) =>
-                        onUpdateTextLayer(activeTextLayer.id, {
-                          x: Math.min(98, Math.max(2, Number(e.target.value) || 50)) / 100,
-                        })
-                      }
-                    />
-                  </FormField>
-
-                  <FormField label="Vertical Y%">
-                    <input
-                      type="number"
-                      min={2}
-                      max={98}
-                      value={Math.round(activeTextLayer.y * 100)}
-                      onChange={(e) =>
-                        onUpdateTextLayer(activeTextLayer.id, {
-                          y: Math.min(98, Math.max(2, Number(e.target.value) || 50)) / 100,
-                        })
-                      }
-                    />
-                  </FormField>
-
-                  <FormField label="Rotation°">
-                    <input
-                      type="number"
-                      min={-180}
-                      max={180}
-                      value={Math.round(activeTextLayer.rotationDeg)}
-                      onChange={(e) =>
-                        onUpdateTextLayer(activeTextLayer.id, {
-                          rotationDeg: Math.min(
-                            180,
-                            Math.max(-180, Number(e.target.value) || 0)
-                          ),
-                        })
-                      }
-                    />
-                  </FormField>
-                </div>
-
-                <div className="editor2d-footer-actions">
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    icon="trash"
-                    onClick={() => onRemoveTextLayer(activeTextLayer.id)}
-                  >
-                    Delete Text Layer
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </section>
-
-      {/* 3. Logo & Artwork Uploads */}
-      <section className="editor2d-panel" aria-label="Logo and artwork layers">
-        <div className="editor2d-panel__header">
-          <h3 className="editor2d-panel__title">
-            <Icon name="upload" size={16} />
+      {/* 2. Logo & Artwork Uploads (Visual Thumbnail Cards) */}
+      <section
+        className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3"
+        aria-label="Logo and artwork layers"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+            <Icon name="image" size={15} className="text-blue-700" />
             <span>Logos & Artwork ({customization.imageLayers.length})</span>
           </h3>
           <div>
@@ -470,30 +290,39 @@ export function SectionControls({
         </div>
 
         {uploadError ? (
-          <div className="editor2d-error-alert" role="alert">
-            <Icon name="alert" size={18} />
+          <div
+            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-700"
+            role="alert"
+          >
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
             <span>{uploadError}</span>
           </div>
         ) : null}
 
+        {/* Visual Sample Gallery */}
         <div>
-          <p className="pattern-field__helper" style={{ marginBottom: '8px' }}>
-            Or insert sample artwork with one click:
+          <p className="mb-1.5 text-[11px] font-medium text-slate-500">
+            Click a sample logo to place it on this panel:
           </p>
-          <div className="editor2d-samples-grid">
+          <div className="grid grid-cols-3 gap-1.5">
             {SAMPLE_ARTWORKS.map((sample) => (
               <button
                 key={sample.id}
                 type="button"
-                className="editor2d-sample-btn"
+                className="group flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-center transition hover:border-blue-500 hover:bg-blue-50/50 disabled:opacity-50"
                 disabled={loadingSampleId === sample.id}
                 onClick={() => void handleLoadSample(sample)}
               >
-                <span className="editor2d-sample-btn__title">
+                <div className="flex h-11 w-full items-center justify-center overflow-hidden rounded-lg border border-slate-200/70 bg-white p-1.5">
+                  <img
+                    src={sample.url}
+                    alt=""
+                    loading="lazy"
+                    className="max-h-full max-w-full object-contain transition-transform duration-150 group-hover:scale-105"
+                  />
+                </div>
+                <span className="line-clamp-1 text-[11px] font-semibold text-slate-800">
                   {loadingSampleId === sample.id ? 'Loading...' : sample.label}
-                </span>
-                <span className="editor2d-sample-btn__desc">
-                  {sample.description}
                 </span>
               </button>
             ))}
@@ -502,7 +331,11 @@ export function SectionControls({
 
         {customization.imageLayers.length > 0 ? (
           <>
-            <div className="editor2d-layer-pills" role="group" aria-label="Select artwork layer">
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Select artwork layer"
+            >
               {customization.imageLayers.map((layer, index) => {
                 const isSelected = activeImageLayer?.id === layer.id;
                 return (
@@ -510,34 +343,33 @@ export function SectionControls({
                     key={layer.id}
                     type="button"
                     className={[
-                      'editor2d-layer-pill',
-                      isSelected ? 'editor2d-layer-pill--active' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
+                      'rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
+                      isSelected
+                        ? 'border-blue-600 bg-blue-50 text-blue-800'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+                    ].join(' ')}
                     aria-pressed={isSelected}
                     onClick={() =>
                       onSelectLayer({ kind: 'image', layerId: layer.id })
                     }
                   >
-                    <span>
-                      Art {index + 1}: {layer.fileName.slice(0, 16)}
-                    </span>
+                    Art {index + 1}: {layer.fileName.slice(0, 14)}
                   </button>
                 );
               })}
             </div>
 
             {activeImageLayer ? (
-              <div className="editor2d-layer-editor">
-                <div className="editor2d-grid-2">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+                <div className="grid grid-cols-2 gap-2">
                   <FormField label="Scale">
-                    <div className="editor2d-range-row">
+                    <div className="flex items-center gap-2">
                       <input
                         type="range"
                         min={0.1}
                         max={2.0}
                         step={0.05}
+                        className="w-full accent-blue-700"
                         value={activeImageLayer.scale}
                         onChange={(e) =>
                           onUpdateImageLayer(activeImageLayer.id, {
@@ -545,19 +377,20 @@ export function SectionControls({
                           })
                         }
                       />
-                      <span className="editor2d-range-val tabular-nums">
+                      <span className="w-10 text-right text-[11px] font-semibold text-slate-700 tabular-nums">
                         {Math.round(activeImageLayer.scale * 100)}%
                       </span>
                     </div>
                   </FormField>
 
                   <FormField label="Opacity">
-                    <div className="editor2d-range-row">
+                    <div className="flex items-center gap-2">
                       <input
                         type="range"
                         min={0.1}
                         max={1.0}
                         step={0.05}
+                        className="w-full accent-blue-700"
                         value={activeImageLayer.opacity}
                         onChange={(e) =>
                           onUpdateImageLayer(activeImageLayer.id, {
@@ -565,23 +398,26 @@ export function SectionControls({
                           })
                         }
                       />
-                      <span className="editor2d-range-val tabular-nums">
+                      <span className="w-10 text-right text-[11px] font-semibold text-slate-700 tabular-nums">
                         {Math.round(activeImageLayer.opacity * 100)}%
                       </span>
                     </div>
                   </FormField>
                 </div>
 
-                <div className="editor2d-grid-3">
+                <div className="grid grid-cols-3 gap-2">
                   <FormField label="Horizontal X%">
                     <input
                       type="number"
                       min={2}
                       max={98}
+                      className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeImageLayer.x * 100)}
                       onChange={(e) =>
                         onUpdateImageLayer(activeImageLayer.id, {
-                          x: Math.min(98, Math.max(2, Number(e.target.value) || 50)) / 100,
+                          x:
+                            Math.min(98, Math.max(2, Number(e.target.value) || 50)) /
+                            100,
                         })
                       }
                     />
@@ -592,10 +428,13 @@ export function SectionControls({
                       type="number"
                       min={2}
                       max={98}
+                      className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeImageLayer.y * 100)}
                       onChange={(e) =>
                         onUpdateImageLayer(activeImageLayer.id, {
-                          y: Math.min(98, Math.max(2, Number(e.target.value) || 50)) / 100,
+                          y:
+                            Math.min(98, Math.max(2, Number(e.target.value) || 50)) /
+                            100,
                         })
                       }
                     />
@@ -606,6 +445,7 @@ export function SectionControls({
                       type="number"
                       min={-180}
                       max={180}
+                      className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeImageLayer.rotationDeg)}
                       onChange={(e) =>
                         onUpdateImageLayer(activeImageLayer.id, {
@@ -619,7 +459,7 @@ export function SectionControls({
                   </FormField>
                 </div>
 
-                <div className="editor2d-footer-actions">
+                <div className="flex justify-end">
                   <Button
                     variant="danger"
                     size="sm"
@@ -635,10 +475,213 @@ export function SectionControls({
         ) : null}
       </section>
 
-      {/* 4. Clear Section */}
-      <div className="editor2d-footer-actions">
-        <span className="pattern-field__helper">
-          Changes update the 3D preview and quote automatically.
+      {/* 3. Text Layers */}
+      <section
+        className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3"
+        aria-label="Text layers"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+            <Icon name="text" size={15} className="text-blue-700" />
+            <span>Text Layers ({customization.textLayers.length})</span>
+          </h3>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="plus"
+            onClick={handleAddText}
+          >
+            Add Text
+          </Button>
+        </div>
+
+        {customization.textLayers.length > 0 ? (
+          <>
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Select text layer"
+            >
+              {customization.textLayers.map((layer, index) => {
+                const isSelected = activeTextLayer?.id === layer.id;
+                return (
+                  <button
+                    key={layer.id}
+                    type="button"
+                    className={[
+                      'rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
+                      isSelected
+                        ? 'border-blue-600 bg-blue-50 text-blue-800'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+                    ].join(' ')}
+                    aria-pressed={isSelected}
+                    onClick={() =>
+                      onSelectLayer({ kind: 'text', layerId: layer.id })
+                    }
+                  >
+                    Text {index + 1}: {(layer.text || 'Untitled').slice(0, 14)}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTextLayer ? (
+              <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+                <FormField label="Text Content">
+                  <input
+                    type="text"
+                    className={INPUT_CLS}
+                    value={activeTextLayer.text}
+                    onChange={(e) =>
+                      onUpdateTextLayer(activeTextLayer.id, {
+                        text: e.target.value,
+                      })
+                    }
+                  />
+                </FormField>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <FormField label="Font Style">
+                    <select
+                      className={INPUT_CLS}
+                      value={activeTextLayer.fontFamily}
+                      onChange={(e) =>
+                        onUpdateTextLayer(activeTextLayer.id, {
+                          fontFamily: e.target.value,
+                        })
+                      }
+                    >
+                      {FONT_OPTIONS.map((font) => (
+                        <option key={font.value} value={font.value}>
+                          {font.label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+
+                  <div className="flex items-end gap-1.5">
+                    <FormField label="Text Color" className="shrink-0">
+                      <input
+                        type="color"
+                        className="h-8 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                        value={activeTextLayer.color}
+                        onChange={(e) =>
+                          onUpdateTextLayer(activeTextLayer.id, {
+                            color: e.target.value,
+                          })
+                        }
+                      />
+                    </FormField>
+                    <Button
+                      variant={activeTextLayer.uppercase ? 'primary' : 'secondary'}
+                      size="sm"
+                      aria-pressed={activeTextLayer.uppercase}
+                      onClick={() =>
+                        onUpdateTextLayer(activeTextLayer.id, {
+                          uppercase: !activeTextLayer.uppercase,
+                        })
+                      }
+                    >
+                      AA
+                    </Button>
+                  </div>
+                </div>
+
+                <FormField label="Font Size">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={18}
+                      max={160}
+                      step={2}
+                      className="w-full accent-blue-700"
+                      value={activeTextLayer.fontSizePx}
+                      onChange={(e) =>
+                        onUpdateTextLayer(activeTextLayer.id, {
+                          fontSizePx: Number(e.target.value),
+                        })
+                      }
+                    />
+                    <span className="w-12 text-right text-[11px] font-semibold text-slate-700 tabular-nums">
+                      {activeTextLayer.fontSizePx} px
+                    </span>
+                  </div>
+                </FormField>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <FormField label="Horizontal X%">
+                    <input
+                      type="number"
+                      min={2}
+                      max={98}
+                      className={`${INPUT_CLS} tabular-nums`}
+                      value={Math.round(activeTextLayer.x * 100)}
+                      onChange={(e) =>
+                        onUpdateTextLayer(activeTextLayer.id, {
+                          x:
+                            Math.min(98, Math.max(2, Number(e.target.value) || 50)) /
+                            100,
+                        })
+                      }
+                    />
+                  </FormField>
+
+                  <FormField label="Vertical Y%">
+                    <input
+                      type="number"
+                      min={2}
+                      max={98}
+                      className={`${INPUT_CLS} tabular-nums`}
+                      value={Math.round(activeTextLayer.y * 100)}
+                      onChange={(e) =>
+                        onUpdateTextLayer(activeTextLayer.id, {
+                          y:
+                            Math.min(98, Math.max(2, Number(e.target.value) || 50)) /
+                            100,
+                        })
+                      }
+                    />
+                  </FormField>
+
+                  <FormField label="Rotation°">
+                    <input
+                      type="number"
+                      min={-180}
+                      max={180}
+                      className={`${INPUT_CLS} tabular-nums`}
+                      value={Math.round(activeTextLayer.rotationDeg)}
+                      onChange={(e) =>
+                        onUpdateTextLayer(activeTextLayer.id, {
+                          rotationDeg: Math.min(
+                            180,
+                            Math.max(-180, Number(e.target.value) || 0)
+                          ),
+                        })
+                      }
+                    />
+                  </FormField>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    icon="trash"
+                    onClick={() => onRemoveTextLayer(activeTextLayer.id)}
+                  >
+                    Delete Text Layer
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </section>
+
+      {/* 4. Clear Section Footer */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <span className="text-[11px] text-slate-500">
+          Updates 3D preview & quote live.
         </span>
         {hasCustomContent ? (
           <Button

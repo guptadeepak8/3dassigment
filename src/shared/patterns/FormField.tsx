@@ -1,4 +1,10 @@
-import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from 'react';
+import {
+  cloneElement,
+  isValidElement,
+  useId,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Icon } from '../ui/Icon';
 
 export interface FormFieldProps {
@@ -26,14 +32,17 @@ export function FormField({
     : null;
   const fieldId =
     htmlFor ??
-    (childProps && typeof childProps.id === 'string' ? childProps.id : generatedId);
+    (childProps && typeof childProps.id === 'string'
+      ? childProps.id
+      : generatedId);
   const helperId = `${fieldId}-helper`;
   const errorId = `${fieldId}-error`;
 
   const describedByParts: string[] = [];
   if (helperText) describedByParts.push(helperId);
   if (error) describedByParts.push(errorId);
-  const describedBy = describedByParts.length > 0 ? describedByParts.join(' ') : undefined;
+  const describedBy =
+    describedByParts.length > 0 ? describedByParts.join(' ') : undefined;
 
   let controlNode = children;
   if (isValidElement(children)) {
@@ -42,7 +51,8 @@ export function FormField({
       typeof childEl.props['aria-describedby'] === 'string'
         ? childEl.props['aria-describedby']
         : undefined;
-    const mergedDescribedBy = [existingDescribedBy, describedBy].filter(Boolean).join(' ') || undefined;
+    const mergedDescribedBy =
+      [existingDescribedBy, describedBy].filter(Boolean).join(' ') || undefined;
 
     controlNode = cloneElement(childEl, {
       ...(htmlFor ? {} : { id: childEl.props.id ?? fieldId }),
@@ -52,28 +62,29 @@ export function FormField({
   }
 
   return (
-    <div
-      className={[
-        'pattern-field',
-        error ? 'pattern-field--invalid' : '',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      <label className="pattern-field__label" htmlFor={fieldId}>
+    <div className={['flex flex-col gap-1.5', className].filter(Boolean).join(' ')}>
+      <label
+        className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"
+        htmlFor={fieldId}
+      >
         <span>{label}</span>
-        {optional ? <span className="pattern-field__optional">(Optional)</span> : null}
+        {optional ? (
+          <span className="font-normal text-slate-400">(Optional)</span>
+        ) : null}
       </label>
-      <div className="pattern-field__control">{controlNode}</div>
+      <div>{controlNode}</div>
       {helperText ? (
-        <p id={helperId} className="pattern-field__helper">
+        <p id={helperId} className="text-xs leading-relaxed text-slate-500">
           {helperText}
         </p>
       ) : null}
       {error ? (
-        <div id={errorId} className="pattern-field__error" role="alert">
-          <Icon name="alert" size={16} />
+        <div
+          id={errorId}
+          className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-medium text-red-700"
+          role="alert"
+        >
+          <Icon name="alert" size={15} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       ) : null}
