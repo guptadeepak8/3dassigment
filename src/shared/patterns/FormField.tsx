@@ -1,4 +1,4 @@
-import {
+﻿import {
   cloneElement,
   isValidElement,
   useId,
@@ -62,29 +62,29 @@ export function FormField({
   }
 
   return (
-    <div className={['flex flex-col gap-1.5', className].filter(Boolean).join(' ')}>
+    <div className={['flex flex-col gap-1', className].filter(Boolean).join(' ')}>
       <label
-        className="flex items-center gap-1.5 text-xs font-semibold text-slate-200"
+        className="flex items-center gap-1.5 text-xs font-semibold text-stone-700"
         htmlFor={fieldId}
       >
         <span>{label}</span>
         {optional ? (
-          <span className="font-normal text-slate-400">(Optional)</span>
+          <span className="font-normal text-stone-400">(Optional)</span>
         ) : null}
       </label>
       <div>{controlNode}</div>
       {helperText ? (
-        <p id={helperId} className="text-xs leading-relaxed text-slate-400">
+        <p id={helperId} className="text-[11px] leading-relaxed text-stone-500">
           {helperText}
         </p>
       ) : null}
       {error ? (
         <div
           id={errorId}
-          className="flex items-start gap-1.5 rounded-lg border border-red-500/35 bg-red-500/15 px-2.5 py-2 text-xs font-medium text-red-200"
+          className="flex items-start gap-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700"
           role="alert"
         >
-          <Icon name="alert" size={15} className="mt-0.5 shrink-0" />
+          <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
           <span>{error}</span>
         </div>
       ) : null}

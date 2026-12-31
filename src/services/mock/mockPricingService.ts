@@ -1,4 +1,4 @@
-import type { ProductSchema } from '../../core/schema/types';
+﻿import type { ProductSchema } from '../../core/schema/types';
 import { getActiveSections } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import type { PriceLineItem, PricingQuote, PricingService } from '../contracts';
@@ -65,7 +65,6 @@ export class MockPricingService implements PricingService {
       : 1;
     const lineItems: PriceLineItem[] = [];
 
-    // 1. Base product
     lineItems.push({
       code: schema.baseSku,
       label: schema.name,
@@ -75,7 +74,6 @@ export class MockPricingService implements PricingService {
       totalAmount: roundCurrency(schema.basePrice * quantity),
     });
 
-    // 2. Variant selections
     for (const group of schema.variantGroups) {
       const selected = state.selectedVariants[group.id] ?? group.defaultValue;
       const selectedIds = Array.from(
@@ -104,7 +102,6 @@ export class MockPricingService implements PricingService {
       }
     }
 
-    // 3. Per-section customization costs
     const activeSections = getActiveSections(schema, state);
     let customizedSectionCount = 0;
 
@@ -132,7 +129,7 @@ export class MockPricingService implements PricingService {
       if (hasNonDefaultBg && rule.fullBleedColorFee > 0 && !isBgExempt) {
         lineItems.push({
           code: `COLOR-${section.id.toUpperCase()}`,
-          label: `${section.label} — Full-Bleed Color (${sectionState.backgroundColor})`,
+          label: `${section.label} â€” Full-Bleed Color (${sectionState.backgroundColor})`,
           category: 'customization',
           unitAmount: rule.fullBleedColorFee,
           quantity,
@@ -144,7 +141,7 @@ export class MockPricingService implements PricingService {
         const layerCount = sectionState.textLayers.length + sectionState.imageLayers.length;
         lineItems.push({
           code: `ART-${section.id.toUpperCase()}`,
-          label: `${section.label} — Custom Artwork (${layerCount} layer${layerCount > 1 ? 's' : ''})`,
+          label: `${section.label} â€” Custom Artwork (${layerCount} layer${layerCount > 1 ? 's' : ''})`,
           category: 'customization',
           unitAmount: rule.customGraphicFee,
           quantity,
@@ -159,7 +156,6 @@ export class MockPricingService implements PricingService {
     );
     const subtotal = roundCurrency(unitPrice * quantity);
 
-    // 4. Quantity tier discount
     const sortedTiers = [...schema.quantityTiers].sort((a, b) => b.minQty - a.minQty);
     const matchedTier = sortedTiers.find((tier) => quantity >= tier.minQty);
     const discountRate = matchedTier?.discountRate ?? 0;

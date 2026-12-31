@@ -1,4 +1,4 @@
-import { canopyTent10x10Schema } from './canopyTent10x10';
+﻿import { canopyTent10x10Schema } from './canopyTent10x10';
 import { tableThrow6ftSchema } from './tableThrow6ft';
 import type { ProductSchema } from './types';
 

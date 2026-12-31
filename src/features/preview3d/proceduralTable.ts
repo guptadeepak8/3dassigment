@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import type { ProductSchema } from '../../core/schema/types';
 import type { ConfiguratorState } from '../../core/state/types';
 import { renderSingleSectionCanvas } from '../compositor/uvAtlasCompositor';
@@ -75,7 +75,6 @@ export class ProceduralTableManager {
     const halfW = width / 2;
     const halfD = depth / 2;
 
-    // Subtle interior table frame legs (visible on 3-sided open-back!)
     const legOffsets: Array<[number, number]> = [
       [-halfW + 0.08, -halfD + 0.08],
       [halfW - 0.08, -halfD + 0.08],
@@ -90,7 +89,6 @@ export class ProceduralTableManager {
       this.root.add(leg);
     }
 
-    // Tabletop core slab
     const topSlab = new THREE.Mesh(
       new THREE.BoxGeometry(width - 0.01, 0.02, depth - 0.01),
       this.underMaterial
@@ -98,7 +96,6 @@ export class ProceduralTableManager {
     topSlab.position.set(0, height - 0.012, 0);
     this.root.add(topSlab);
 
-    // Front panel (+Z)
     const front = this.getOrCreatePanel('front-panel');
     const frontMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), front.material);
     frontMesh.position.set(0, height / 2, halfD);
@@ -108,7 +105,6 @@ export class ProceduralTableManager {
     front.mesh = frontMesh;
     this.root.add(frontMesh);
 
-    // Top panel (+Y)
     const top = this.getOrCreatePanel('top-panel');
     const topMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), top.material);
     topMesh.position.set(0, height + 0.002, 0);
@@ -119,7 +115,6 @@ export class ProceduralTableManager {
     top.mesh = topMesh;
     this.root.add(topMesh);
 
-    // Left panel (-X)
     const left = this.getOrCreatePanel('left-panel');
     const leftMesh = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), left.material);
     leftMesh.position.set(-halfW, height / 2, 0);
@@ -130,7 +125,6 @@ export class ProceduralTableManager {
     left.mesh = leftMesh;
     this.root.add(leftMesh);
 
-    // Right panel (+X)
     const right = this.getOrCreatePanel('right-panel');
     const rightMesh = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), right.material);
     rightMesh.position.set(halfW, height / 2, 0);
@@ -141,7 +135,6 @@ export class ProceduralTableManager {
     right.mesh = rightMesh;
     this.root.add(rightMesh);
 
-    // Back panel (-Z), hidden when open-back
     const back = this.getOrCreatePanel('back-panel');
     const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), back.material);
     backMesh.position.set(0, height / 2, -halfD);

@@ -1,4 +1,4 @@
-import type { ConfiguratorState } from '../../core/state/types';
+﻿import type { ConfiguratorState } from '../../core/state/types';
 import type { CrmService, DesignDraftRecord, PricingQuote } from '../contracts';
 
 const STORAGE_KEY = 'mvp_canopy_saved_drafts_v1';
@@ -31,7 +31,6 @@ export class MockCrmService implements CrmService {
       }
       return records;
     } catch {
-      // Sandboxed iframes can throw SecurityError on localStorage access
       return Array.from(this.memoryStore.values());
     }
   }
@@ -43,8 +42,6 @@ export class MockCrmService implements CrmService {
       }
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
     } catch {
-      // Handles QuotaExceededError on large artwork payloads or SecurityError in sandboxed iframes
-      // In-memory Map retains the saved draft for the current session
     }
   }
 

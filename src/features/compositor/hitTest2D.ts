@@ -1,4 +1,4 @@
-import type { SectionCustomization } from '../../core/state/types';
+﻿import type { SectionCustomization } from '../../core/state/types';
 import {
   computeImageDrawDimensions,
   estimateTextLayerDimensions,
@@ -54,7 +54,6 @@ export function hitTestSectionLayers(
   const px = normX * canvasWidth;
   const py = normY * canvasHeight;
 
-  // Text layers render on top of image layers; check top-most first
   for (let i = customization.textLayers.length - 1; i >= 0; i -= 1) {
     const layer = customization.textLayers[i];
     if (ctx) {

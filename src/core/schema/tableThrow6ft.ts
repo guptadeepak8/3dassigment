@@ -1,10 +1,10 @@
-import type { ProductSchema } from './types';
+﻿import type { ProductSchema } from './types';
 
 export const tableThrow6ftSchema: ProductSchema = {
   id: 'table-throw-6ft',
   slug: 'custom-fitted-table-throw',
   name: 'Custom Fitted Table Throw',
-  tagline: 'Wrinkle-resistant dye-sub polyester · Machine washable · 2-Day Production',
+  tagline: 'Wrinkle-resistant dye-sub polyester Â· Machine washable Â· 2-Day Production',
   description:
     'Secondary schema demonstrating full configurator reusability: customize front, top, side, and optional back panels on a procedural 3D draped table display.',
   baseSku: 'MVP-TABLE-THROW',
@@ -26,14 +26,14 @@ export const tableThrow6ftSchema: ProductSchema = {
       options: [
         {
           id: '6ft',
-          label: '6 ft Standard Table (72" × 30")',
+          label: '6 ft Standard Table (72" Ã— 30")',
           skuSuffix: '6FT',
           shopifyVariantId: '44909876540001',
           priceDelta: 0,
         },
         {
           id: '8ft',
-          label: '8 ft Banquet Table (96" × 30")',
+          label: '8 ft Banquet Table (96" Ã— 30")',
           skuSuffix: '8FT',
           shopifyVariantId: '44909876540002',
           priceDelta: 40,
@@ -160,7 +160,7 @@ export const tableThrow6ftSchema: ProductSchema = {
   ],
   quantityTiers: [
     { minQty: 1, discountRate: 0, label: 'Single Unit' },
-    { minQty: 2, discountRate: 0.08, label: '2–4 Units (8% Off)' },
+    { minQty: 2, discountRate: 0.08, label: '2â€“4 Units (8% Off)' },
     { minQty: 5, discountRate: 0.15, label: '5+ Units (15% Off)' },
   ],
 };

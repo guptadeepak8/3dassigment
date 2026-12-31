@@ -1,4 +1,4 @@
-import { createStore } from 'zustand/vanilla';
+﻿import { createStore } from 'zustand/vanilla';
 import { getProductSchemaById } from '../schema/registry';
 import {
   createInitialState,
@@ -18,6 +18,7 @@ export interface SelectedLayerRef {
 export interface ConfiguratorStoreState {
   productId: string;
   config: ConfiguratorState;
+  history: ConfiguratorState[];
   selectedSectionId: string;
   selectedLayer: SelectedLayerRef | null;
 
@@ -25,6 +26,7 @@ export interface ConfiguratorStoreState {
   selectSection: (sectionId: string) => void;
   selectLayer: (layer: SelectedLayerRef | null) => void;
   replaceConfig: (nextConfig: ConfiguratorState, nextProductId?: string) => void;
+  undo: () => boolean;
 
   setSectionBackground: (sectionId: string, hex: string) => void;
   addTextLayer: (sectionId: string, layer: TextLayer) => void;
@@ -49,6 +51,20 @@ export interface ConfiguratorStoreState {
   toggleMultiVariant: (groupId: string, optionId: string) => void;
   setQuantity: (quantity: number) => void;
   setCustomerNote: (note: string) => void;
+}
+
+const MAX_HISTORY = 25;
+
+function cloneConfig(config: ConfiguratorState): ConfiguratorState {
+  return JSON.parse(JSON.stringify(config)) as ConfiguratorState;
+}
+
+function pushHistory(
+  history: ConfiguratorState[],
+  current: ConfiguratorState
+): ConfiguratorState[] {
+  const next = [...history, cloneConfig(current)];
+  return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 }
 
 function withTimestamp(config: ConfiguratorState): ConfiguratorState {
@@ -80,6 +96,7 @@ export function createConfiguratorStore(initialProductId: string) {
   return createStore<ConfiguratorStoreState>((set, get) => ({
     productId: initialSchema.id,
     config: initialConfig,
+    history: [],
     selectedSectionId: initialActive[0]?.id ?? initialSchema.sections[0].id,
     selectedLayer: null,
 
@@ -91,6 +108,7 @@ export function createConfiguratorStore(initialProductId: string) {
       set({
         productId: nextSchema.id,
         config: nextConfig,
+        history: [],
         selectedSectionId: active[0]?.id ?? nextSchema.sections[0].id,
         selectedLayer: null,
       });
@@ -121,10 +139,31 @@ export function createConfiguratorStore(initialProductId: string) {
       });
     },
 
+    undo: () => {
+      const { history, productId, selectedSectionId } = get();
+      if (history.length === 0) return false;
+      const previous = history[history.length - 1];
+      const schema = getProductSchemaById(previous.productId || productId);
+      const active = getActiveSections(schema, previous);
+      const validSection = active.some((s) => s.id === selectedSectionId)
+        ? selectedSectionId
+        : (active[0]?.id ?? schema.sections[0].id);
+
+      set({
+        productId: schema.id,
+        config: previous,
+        history: history.slice(0, -1),
+        selectedSectionId: validSection,
+        selectedLayer: null,
+      });
+      return true;
+    },
+
     setSectionBackground: (sectionId, hex) => {
       set((s) => {
         const sec = ensureSection(s.config, s.productId, sectionId);
         return {
+          history: pushHistory(s.history, s.config),
           config: withTimestamp({
             ...s.config,
             sections: {
@@ -140,6 +179,7 @@ export function createConfiguratorStore(initialProductId: string) {
       set((s) => {
         const sec = ensureSection(s.config, s.productId, sectionId);
         return {
+          history: pushHistory(s.history, s.config),
           config: withTimestamp({
             ...s.config,
             sections: {
@@ -178,6 +218,7 @@ export function createConfiguratorStore(initialProductId: string) {
         const sec = s.config.sections[sectionId];
         if (!sec) return s;
         return {
+          history: pushHistory(s.history, s.config),
           config: withTimestamp({
             ...s.config,
             sections: {
@@ -198,6 +239,7 @@ export function createConfiguratorStore(initialProductId: string) {
       set((s) => {
         const sec = ensureSection(s.config, s.productId, sectionId);
         return {
+          history: pushHistory(s.history, s.config),
           config: withTimestamp({
             ...s.config,
             sections: {
@@ -236,6 +278,7 @@ export function createConfiguratorStore(initialProductId: string) {
         const sec = s.config.sections[sectionId];
         if (!sec) return s;
         return {
+          history: pushHistory(s.history, s.config),
           config: withTimestamp({
             ...s.config,
             sections: {
@@ -271,10 +314,11 @@ export function createConfiguratorStore(initialProductId: string) {
     },
 
     clearSection: (sectionId) => {
-      const snapshot = JSON.parse(JSON.stringify(get().config)) as ConfiguratorState;
+      const snapshot = cloneConfig(get().config);
       const schema = getProductSchemaById(get().productId);
       const secSchema = schema.sections.find((sec) => sec.id === sectionId);
       set((s) => ({
+        history: pushHistory(s.history, s.config),
         config: withTimestamp({
           ...s.config,
           sections: {
@@ -293,12 +337,13 @@ export function createConfiguratorStore(initialProductId: string) {
     },
 
     resetDesign: () => {
-      const snapshot = JSON.parse(JSON.stringify(get().config)) as ConfiguratorState;
+      const snapshot = cloneConfig(get().config);
       const schema = getProductSchemaById(get().productId);
-      set({
+      set((s) => ({
+        history: pushHistory(s.history, s.config),
         config: createInitialState(schema),
         selectedLayer: null,
-      });
+      }));
       return snapshot;
     },
 
@@ -318,6 +363,7 @@ export function createConfiguratorStore(initialProductId: string) {
           : (active[0]?.id ?? schema.sections[0].id);
 
         return {
+          history: pushHistory(s.history, s.config),
           config: nextConfig,
           selectedSectionId: validSection,
           selectedLayer: validSection === s.selectedSectionId ? s.selectedLayer : null,
@@ -333,6 +379,7 @@ export function createConfiguratorStore(initialProductId: string) {
           ? list.filter((id) => id !== optionId)
           : [...list, optionId];
         return {
+          history: pushHistory(s.history, s.config),
           config: withTimestamp({
             ...s.config,
             selectedVariants: {

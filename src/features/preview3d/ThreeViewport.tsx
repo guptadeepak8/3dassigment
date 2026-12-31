@@ -1,4 +1,4 @@
-import {
+﻿import {
   forwardRef,
   useEffect,
   useImperativeHandle,
@@ -173,7 +173,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       []
     );
 
-    // Initialize Three.js scene per product previewModel
     const previewModelKey =
       schema.previewModel.type === 'glb'
         ? `glb:${schema.previewModel.modelUrl}`
@@ -218,7 +217,7 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       container.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#1E222B');
+      scene.background = new THREE.Color('#EFECE6');
 
       const initialPose = getCameraPoseForPreset('front-3q', schema.previewModel.type);
       const camera = new THREE.PerspectiveCamera(
@@ -239,7 +238,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       controls.enabled = !orbitLocked;
       controls.update();
 
-      // Lighting setup
       const hemiLight = new THREE.HemisphereLight('#FFFFFF', '#CBD5E1', 0.95);
       scene.add(hemiLight);
 
@@ -260,12 +258,11 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       fillLight.position.set(-5, 4, -5);
       scene.add(fillLight);
 
-      // Ground plane & subtle contact shadow floor (soft-dark studio)
       const groundGeom = new THREE.CircleGeometry(9, 48);
       const groundMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#282D39'),
-        roughness: 0.92,
-        metalness: 0.04,
+        color: new THREE.Color('#E5E1D8'),
+        roughness: 0.94,
+        metalness: 0,
       });
       const groundMesh = new THREE.Mesh(groundGeom, groundMat);
       groundMesh.rotation.x = -Math.PI / 2;
@@ -456,7 +453,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
         );
       }
 
-      // Click-to-select raycasting without fighting OrbitControls drag
       const raycaster = new THREE.Raycaster();
       let pointerDownPos: { x: number; y: number } | null = null;
 
@@ -470,7 +466,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
         const dy = event.clientY - pointerDownPos.y;
         pointerDownPos = null;
 
-        // Ignore orbit drags
         if (Math.hypot(dx, dy) > 6) return;
 
         const rect = renderer.domElement.getBoundingClientRect();
@@ -523,7 +518,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
       renderer.domElement.addEventListener('pointerup', onPointerUp);
 
-      // WebGL context loss / restore handling
       const onContextLost = (event: Event) => {
         event.preventDefault();
         engineState.contextLost = true;
@@ -543,7 +537,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
         onContextRestored
       );
 
-      // ResizeObserver for responsive container sizing
       const resizeObserver = new ResizeObserver((entries) => {
         const entry = entries[0];
         if (!entry || disposed) return;
@@ -555,7 +548,6 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       });
       resizeObserver.observe(container);
 
-      // Animation loop
       let rafId = 0;
       const animate = () => {
         if (disposed) return;
@@ -602,14 +594,12 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       };
     }, [previewModelKey]);
 
-    // Update orbit lock state dynamically without recreating scene
     useEffect(() => {
       const engine = engineRef.current;
       if (!engine) return;
       engine.controls.enabled = !orbitLocked;
     }, [orbitLocked]);
 
-    // Live sync 2D state -> 3D UV atlas + walls/table + frame finish
     useEffect(() => {
       const engine = engineRef.current;
       if (!engine) return;

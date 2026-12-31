@@ -1,4 +1,4 @@
-export interface SampleArtworkItem {
+﻿export interface SampleArtworkItem {
   id: string;
   label: string;
   description: string;
@@ -182,7 +182,6 @@ export async function downscaleImageFile(
 
   const rawDataUrl = await readFileAsDataUrl(file);
 
-  // Guard for headless test environments where Image onload may not fire for data URLs
   if (typeof document === 'undefined') {
     return {
       dataUrl: rawDataUrl,

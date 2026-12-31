@@ -1,20 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  /* Soft-Dark ("light dark") Studio Palette — Canva / Linear inspired */
-  --color-canvas: #1C1F26;
-  --color-surface: #242833;
-  --color-surface-raised: #2C313E;
-  --color-surface-subtle: #323847;
-  --color-border-subtle: #363C4D;
+  --color-canvas: #F6F5F0;
+  --color-surface: #FDFCFA;
+  --color-surface-subtle: #F2F0EA;
+  --color-border-subtle: #E5E2DA;
 
-  --color-ink: #F1F5F9;
-  --color-ink-secondary: #CBD5E1;
-  --color-ink-muted: #94A3B8;
+  --color-ink: #1C1917;
+  --color-ink-secondary: #57534E;
+  --color-ink-muted: #78716C;
 
-  /* Single Primary Brand Accent (Vibrant Cobalt) */
-  --color-brand: #3B82F6;
-  --color-brand-hover: #2563EB;
+  --color-brand: #1D4ED8;
+  --color-brand-hover: #1E40AF;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     'Helvetica Neue', Arial, sans-serif;
@@ -24,15 +21,25 @@
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
+    height: 100%;
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
-    color-scheme: dark;
+    color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (min-width: 640px) {
+    html,
+    body,
+    #root {
+      overflow: hidden;
+    }
   }
 
   button,
@@ -41,19 +48,17 @@
   }
 
   :focus-visible {
-    outline: 2px solid #60A5FA;
+    outline: 2px solid #2563EB;
     outline-offset: 2px;
   }
 }
 
-/* Soft-dark architectural studio dot grid */
 .studio-dot-grid {
-  background-color: #1C1F26;
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-color: #F4F2EC;
+  background-image: radial-gradient(rgba(28, 25, 23, 0.1) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-/* Subtle dark scrollbars */
 .studio-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -62,11 +67,11 @@
   background: transparent;
 }
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(120, 113, 108, 0.25);
   border-radius: 9999px;
 }
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(120, 113, 108, 0.45);
 }
 
 @keyframes shimmer-slide {

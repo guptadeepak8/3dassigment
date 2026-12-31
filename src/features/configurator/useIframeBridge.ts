@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+﻿import { useCallback, useEffect, useRef } from 'react';
 import type { ProductSchema } from '../../core/schema/types';
 import {
   parseConfiguratorState,
@@ -43,7 +43,6 @@ function postToParent(message: Record<string, unknown>): void {
       '*'
     );
   } catch {
-    // Ignore cross-origin postMessage restrictions if parent blocks
   }
 }
 
@@ -61,7 +60,6 @@ export function useIframeBridge(options: {
   schemaRef.current = schema;
   applyRef.current = onApplyInboundState;
 
-  // Emit configurator:ready once on mount
   useEffect(() => {
     postToParent({
       type: 'configurator:ready',
@@ -70,7 +68,6 @@ export function useIframeBridge(options: {
     });
   }, [flags.isEmbed]);
 
-  // Emit configurator:change with compact state (no bulky base64 images)
   useEffect(() => {
     const compactJson = serializeConfiguratorState(state, {
       omitImageDataUrls: true,
@@ -82,7 +79,6 @@ export function useIframeBridge(options: {
     });
   }, [state]);
 
-  // Observe inner content height and emit configurator:resize when rounded height changes
   useEffect(() => {
     const target = contentRef.current ?? document.body;
     if (!target || typeof ResizeObserver === 'undefined') return;
@@ -107,7 +103,6 @@ export function useIframeBridge(options: {
     return () => observer.disconnect();
   }, [contentRef]);
 
-  // Listen for inbound configurator:set-state messages and validate via parseConfiguratorState
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const data = event.data;

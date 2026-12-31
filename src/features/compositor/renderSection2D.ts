@@ -1,4 +1,4 @@
-import type { SectionSchema } from '../../core/schema/types';
+﻿import type { SectionSchema } from '../../core/schema/types';
 import type { ImageLayer, SectionCustomization, TextLayer } from '../../core/state/types';
 
 export interface RenderSectionOptions {
@@ -99,13 +99,11 @@ export function renderSectionToCanvas(
 
   const { imageCache, showTriangleGuide = false, selectedLayerId = null } = options;
 
-  // 1. Background fill
   ctx.save();
   ctx.fillStyle = customization.backgroundColor || section.defaultBackground;
   ctx.fillRect(0, 0, width, height);
   ctx.restore();
 
-  // 2. Image layers
   for (const layer of customization.imageLayers) {
     const dims = computeImageDrawDimensions(layer, width, height);
     const cx = layer.x * width;
@@ -120,7 +118,6 @@ export function renderSectionToCanvas(
     if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
       ctx.drawImage(imgEl, -dims.width / 2, -dims.height / 2, dims.width, dims.height);
     } else {
-      // Placeholder frame while decoding or in headless environments
       ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
       ctx.fillRect(-dims.width / 2, -dims.height / 2, dims.width, dims.height);
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
@@ -138,7 +135,6 @@ export function renderSectionToCanvas(
     ctx.restore();
   }
 
-  // 3. Text layers
   for (const layer of customization.textLayers) {
     const cx = layer.x * width;
     const cy = layer.y * height;
@@ -173,12 +169,10 @@ export function renderSectionToCanvas(
     ctx.restore();
   }
 
-  // 4. Optional triangular roof non-printable corner mask & safe-zone guide
   if (showTriangleGuide && section.shape === 'triangle-roof') {
     ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
 
-    // Top-left non-printable corner
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(width * 0.5, 0);
@@ -186,7 +180,6 @@ export function renderSectionToCanvas(
     ctx.closePath();
     ctx.fill();
 
-    // Top-right non-printable corner
     ctx.beginPath();
     ctx.moveTo(width * 0.5, 0);
     ctx.lineTo(width, 0);
@@ -194,7 +187,6 @@ export function renderSectionToCanvas(
     ctx.closePath();
     ctx.fill();
 
-    // Triangle cut border
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 3;
     ctx.setLineDash([10, 6]);
@@ -205,7 +197,6 @@ export function renderSectionToCanvas(
     ctx.closePath();
     ctx.stroke();
 
-    // Inner safe zone guide
     ctx.strokeStyle = 'rgba(59, 130, 246, 0.75)';
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 6]);

@@ -1,4 +1,4 @@
-import type { ProductSchema } from '../../core/schema/types';
+﻿import type { ProductSchema } from '../../core/schema/types';
 import { getActiveSections } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import type { PricingQuote } from '../../services/contracts';
@@ -114,7 +114,6 @@ export async function renderAllSectionThumbnails(
     try {
       thumbnails[section.id] = canvas.toDataURL('image/png');
     } catch {
-      // Ignore canvas serialization error in restricted environments
     }
   }
 
@@ -181,13 +180,12 @@ export async function generateProductionPdf(
   const resolvedFilename =
     customFilename ?? buildProductionPdfFilename(schema, quote);
 
-  // 1. Order & Shopify Association Header
   doc.setFillColor(15, 23, 42);
   doc.rect(margin, y, contentWidth, 24, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text(`${schema.name} — Production Summary`, margin + 5, y + 9);
+  doc.text(`${schema.name} â€” Production Summary`, margin + 5, y + 9);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -205,7 +203,6 @@ export async function generateProductionPdf(
   );
   y += 29;
 
-  // Timestamp & customer note box
   doc.setTextColor(71, 85, 105);
   doc.setFontSize(8.5);
   doc.text(
@@ -247,7 +244,6 @@ export async function generateProductionPdf(
     y += 2;
   }
 
-  // 2. 3D Visual Preview Snapshots
   ensureSpace(58);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -299,14 +295,13 @@ export async function generateProductionPdf(
     doc.setFontSize(9);
     doc.setTextColor(71, 85, 105);
     doc.text(
-      '3D WebGL snapshots unavailable in this environment — refer to 2D section print proofs below.',
+      '3D WebGL snapshots unavailable in this environment â€” refer to 2D section print proofs below.',
       margin + 4,
       y + 8.5
     );
     y += 19;
   }
 
-  // 3. Itemized Pricing & Variant Breakdown Table
   ensureSpace(30);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -314,7 +309,6 @@ export async function generateProductionPdf(
   doc.text('Options & Pricing Breakdown', margin, y);
   y += 4;
 
-  // Table header
   doc.setFillColor(241, 245, 249);
   doc.rect(margin, y, contentWidth, 7, 'F');
   doc.setFontSize(8.5);
@@ -372,7 +366,6 @@ export async function generateProductionPdf(
   );
   y += 15;
 
-  // 4. Per-Section Artwork & Print Specifications
   ensureSpace(22);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
@@ -442,7 +435,6 @@ export async function generateProductionPdf(
     doc.setFillColor(255, 255, 255);
     doc.rect(margin, y, contentWidth, blockHeight, 'FD');
 
-    // Thumbnail box on left
     const thumbX = margin + 3;
     const thumbY = y + 3;
     const thumbW = 36;
@@ -465,7 +457,6 @@ export async function generateProductionPdf(
       doc.rect(thumbX + 0.5, thumbY + 0.5, thumbW - 1, thumbH - 1, 'F');
     }
 
-    // Section title & details on right
     const textX = margin + 43;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);

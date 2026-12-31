@@ -1,4 +1,4 @@
-import type { ProductSchema, SectionSchema } from '../../core/schema/types';
+﻿import type { ProductSchema, SectionSchema } from '../../core/schema/types';
 import { getSectionCanvasSize } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import { renderSectionToCanvas } from './renderSection2D';
@@ -32,7 +32,6 @@ function fillQuadrantWedges(
   const leftColor = getSectionBackground(schema, state, 'left-roof');
   const rightColor = getSectionBackground(schema, state, 'right-roof');
 
-  // Top wedge (back-roof: -Z)
   ctx.fillStyle = backColor;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -41,7 +40,6 @@ function fillQuadrantWedges(
   ctx.closePath();
   ctx.fill();
 
-  // Bottom wedge (front-roof: +Z)
   ctx.fillStyle = frontColor;
   ctx.beginPath();
   ctx.moveTo(0, atlasSize);
@@ -50,7 +48,6 @@ function fillQuadrantWedges(
   ctx.closePath();
   ctx.fill();
 
-  // Left wedge (left-roof: -X)
   ctx.fillStyle = leftColor;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -59,7 +56,6 @@ function fillQuadrantWedges(
   ctx.closePath();
   ctx.fill();
 
-  // Right wedge (right-roof: +X)
   ctx.fillStyle = rightColor;
   ctx.beginPath();
   ctx.moveTo(atlasSize, 0);
@@ -113,16 +109,13 @@ export function composeUvAtlas(
   const ctx = atlasCanvas.getContext('2d');
   if (!ctx) return atlasCanvas;
 
-  // Base fill
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, atlasSize, atlasSize);
 
-  // Step 1: Fill quadrant seam-bleed wedges before drawing clipped roof triangles
   fillQuadrantWedges(ctx, atlasSize, schema, state);
 
   const scratchCanvas = document.createElement('canvas');
 
-  // Step 2: Composite each UV-mapped section into its exact atlas placement
   for (const section of schema.sections) {
     const uv = section.uvPlacement;
     if (!uv) continue;
@@ -152,7 +145,6 @@ export function composeUvAtlas(
     ctx.rotate(uv.rotationRad);
 
     if (section.shape === 'triangle-roof') {
-      // Clip to exact roof triangle (0.5*W, 0) -> (0, H) -> (W, H) in centered section space
       ctx.beginPath();
       ctx.moveTo(0, -targetH / 2);
       ctx.lineTo(-targetW / 2, targetH / 2);

@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import type { ProductSchema } from '../../core/schema/types';
 import { getSectionCanvasSize } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
@@ -79,7 +79,6 @@ export class ProceduralWallManager {
     sectionId: 'back-wall' | 'left-wall' | 'right-wall',
     variantValue: string
   ): void {
-    // Dispose old meshes only (materials & texture stay cached)
     while (slot.group.children.length > 0) {
       const child = slot.group.children[0];
       slot.group.remove(child);
@@ -99,7 +98,6 @@ export class ProceduralWallManager {
     if (sectionId === 'back-wall') {
       const isDoubleSided = variantValue === 'full-double';
 
-      // Interior face (+Z) — always printed, visible from Front 3/4 view
       const interiorMesh = new THREE.Mesh(geomFront, slot.printedMaterial);
       interiorMesh.position.set(0, centerY, -1.176);
       interiorMesh.rotation.y = 0;
@@ -107,7 +105,6 @@ export class ProceduralWallManager {
       interiorMesh.receiveShadow = true;
       interiorMesh.userData.sectionId = 'back-wall';
 
-      // Exterior face (-Z) — printed when full-double, neutral backing when full-single
       const exteriorMesh = new THREE.Mesh(
         geomBack,
         isDoubleSided ? slot.printedMaterial : slot.backingMaterial
@@ -120,7 +117,6 @@ export class ProceduralWallManager {
 
       slot.group.add(interiorMesh, exteriorMesh);
     } else if (sectionId === 'left-wall') {
-      // Exterior face (-X)
       const exteriorMesh = new THREE.Mesh(geomFront, slot.printedMaterial);
       exteriorMesh.position.set(-1.184, centerY, 0);
       exteriorMesh.rotation.y = -Math.PI / 2;
@@ -128,7 +124,6 @@ export class ProceduralWallManager {
       exteriorMesh.receiveShadow = true;
       exteriorMesh.userData.sectionId = 'left-wall';
 
-      // Interior face (+X)
       const interiorMesh = new THREE.Mesh(geomBack, slot.backingMaterial);
       interiorMesh.position.set(-1.176, centerY, 0);
       interiorMesh.rotation.y = Math.PI / 2;
@@ -146,7 +141,6 @@ export class ProceduralWallManager {
         slot.group.add(railMesh);
       }
     } else {
-      // right-wall exterior face (+X)
       const exteriorMesh = new THREE.Mesh(geomFront, slot.printedMaterial);
       exteriorMesh.position.set(1.184, centerY, 0);
       exteriorMesh.rotation.y = Math.PI / 2;
@@ -154,7 +148,6 @@ export class ProceduralWallManager {
       exteriorMesh.receiveShadow = true;
       exteriorMesh.userData.sectionId = 'right-wall';
 
-      // Interior face (-X)
       const interiorMesh = new THREE.Mesh(geomBack, slot.backingMaterial);
       interiorMesh.position.set(1.176, centerY, 0);
       interiorMesh.rotation.y = -Math.PI / 2;

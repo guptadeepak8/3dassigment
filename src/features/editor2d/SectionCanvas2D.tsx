@@ -1,4 +1,4 @@
-import type Konva from 'konva';
+﻿import type Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import {
   Image as KonvaImage,
@@ -15,7 +15,6 @@ import type {
   SectionCustomization,
   TextLayer,
 } from '../../core/state/types';
-import { EmptyState } from '../../shared/patterns/EmptyState';
 import { Button } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import { clampNormalizedPoint, type HitTestResult } from '../compositor/hitTest2D';
@@ -91,7 +90,7 @@ function KonvaImageItem({
       rotation={layer.rotationDeg}
       opacity={layer.opacity}
       draggable
-      stroke={isSelected ? '#3B82F6' : undefined}
+      stroke={isSelected ? '#1D4ED8' : undefined}
       strokeWidth={isSelected ? 2 : 0}
       onClick={(e) => {
         e.cancelBubble = true;
@@ -249,9 +248,8 @@ export function SectionCanvas2D({
   const imageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
   const [imageVersion, setImageVersion] = useState(0);
-  const [containerBox, setContainerBox] = useState({ width: 520, height: 340 });
+  const [containerBox, setContainerBox] = useState({ width: 340, height: 220 });
 
-  // Measure available workspace to scale the Konva Stage responsively
   useEffect(() => {
     const el = stageContainerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -260,8 +258,8 @@ export function SectionCanvas2D({
       const rect = el.getBoundingClientRect();
       if (rect.width > 40 && rect.height > 40) {
         setContainerBox({
-          width: Math.max(200, Math.floor(rect.width - 24)),
-          height: Math.max(180, Math.floor(rect.height - 24)),
+          width: Math.max(180, Math.floor(rect.width - 16)),
+          height: Math.max(150, Math.floor(rect.height - 16)),
         });
       }
     };
@@ -271,7 +269,6 @@ export function SectionCanvas2D({
     return () => observer.disconnect();
   }, []);
 
-  // Preload image dataUrls for KonvaImage nodes
   useEffect(() => {
     let active = true;
     const urls = customization.imageLayers
@@ -298,7 +295,6 @@ export function SectionCanvas2D({
     };
   }, [customization.imageLayers]);
 
-  // Attach Konva Transformer handles to the currently selected layer
   useEffect(() => {
     const transformer = transformerRef.current;
     if (!transformer) return;
@@ -341,32 +337,27 @@ export function SectionCanvas2D({
   return (
     <div
       className={[
-        'flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border border-[#353A4A] bg-[#222631]',
+        'flex shrink-0 flex-col border-t border-[#E5E2DA] bg-[#F4F2EC]',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      {/* Compact Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#323746] bg-[#262B37] px-3.5 py-2">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-2 w-2 rounded-full bg-blue-500" />
-          <span className="text-xs font-bold text-slate-100">
-            2D Print Canvas — {section.label}
-          </span>
-        </div>
-        <span className="text-[11px] font-medium text-slate-400 tabular-nums">
-          {canvasSize.width} × {canvasSize.height} px · Drag, resize & rotate
+      <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DA] bg-[#FDFCFA] px-3.5 py-2">
+        <span className="text-xs font-semibold text-stone-800">
+          {section.label}
+        </span>
+        <span className="text-[11px] text-stone-500 tabular-nums">
+          {canvasSize.width} Ã— {canvasSize.height}
         </span>
       </div>
 
-      {/* Canva-Style Interactive Konva Artboard */}
       <div
         ref={stageContainerRef}
-        className="studio-dot-grid relative flex min-h-64 flex-1 items-center justify-center overflow-hidden p-3"
+        className="studio-dot-grid relative flex h-64 items-center justify-center overflow-hidden p-2.5"
         aria-label={`${section.label} 2D artwork editor`}
       >
-        <div className="overflow-hidden rounded-lg border border-slate-500/40 shadow-2xl">
+        <div className="overflow-hidden rounded-sm border border-[#D4CFC4] shadow-sm">
           <Stage
             width={stageWidth}
             height={stageHeight}
@@ -384,7 +375,6 @@ export function SectionCanvas2D({
             }}
           >
             <Layer>
-              {/* Panel Fabric Background */}
               <Rect
                 name="bg-rect"
                 x={0}
@@ -394,13 +384,12 @@ export function SectionCanvas2D({
                 fill={customization.backgroundColor}
               />
 
-              {/* Roof Triangular Safe-Zone Shaded Corners & Dashed Guide */}
               {section.shape === 'triangle-roof' ? (
                 <>
                   <Line
                     points={[0, 0, canvasSize.width / 2, 0, 0, canvasSize.height]}
                     closed
-                    fill="rgba(15, 23, 42, 0.24)"
+                    fill="rgba(28, 25, 23, 0.14)"
                     listening={false}
                   />
                   <Line
@@ -413,7 +402,7 @@ export function SectionCanvas2D({
                       canvasSize.height,
                     ]}
                     closed
-                    fill="rgba(15, 23, 42, 0.24)"
+                    fill="rgba(28, 25, 23, 0.14)"
                     listening={false}
                   />
                   <Line
@@ -426,7 +415,7 @@ export function SectionCanvas2D({
                       canvasSize.height - 4,
                     ]}
                     closed
-                    stroke="#3B82F6"
+                    stroke="#1D4ED8"
                     strokeWidth={3}
                     dash={[12, 8]}
                     listening={false}
@@ -434,7 +423,6 @@ export function SectionCanvas2D({
                 </>
               ) : null}
 
-              {/* Image Layers */}
               {customization.imageLayers.map((layer) => (
                 <KonvaImageItem
                   key={`${layer.id}-${imageVersion}`}
@@ -452,7 +440,6 @@ export function SectionCanvas2D({
                 />
               ))}
 
-              {/* Text Layers */}
               {customization.textLayers.map((layer) => (
                 <KonvaTextItem
                   key={layer.id}
@@ -468,14 +455,13 @@ export function SectionCanvas2D({
                 />
               ))}
 
-              {/* Canva-Style Interactive Selection & Resize/Rotate Handles */}
               <Transformer
                 ref={transformerRef}
                 keepRatio
                 rotateEnabled
-                borderStroke="#3B82F6"
+                borderStroke="#1D4ED8"
                 borderStrokeWidth={2}
-                anchorStroke="#3B82F6"
+                anchorStroke="#1D4ED8"
                 anchorFill="#FFFFFF"
                 anchorSize={10}
                 anchorCornerRadius={3}
@@ -492,57 +478,46 @@ export function SectionCanvas2D({
 
         {isEmpty ? (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3">
-            <EmptyState
-              className="pointer-events-auto max-w-sm"
-              icon="layers"
-              title={`No text or artwork on ${section.label} yet`}
-              description="Upload a logo, add headline text, or pick a ready-made badge from the sidebar."
-              actions={
-                <>
-                  {onQuickAddLogo ? (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon="upload"
-                      onClick={onQuickAddLogo}
-                    >
-                      Add Logo
-                    </Button>
-                  ) : null}
-                  {onQuickAddText ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon="text"
-                      onClick={onQuickAddText}
-                    >
-                      Add Text
-                    </Button>
-                  ) : null}
-                  {onQuickLoadSample ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      loading={loadingSample}
-                      onClick={onQuickLoadSample}
-                    >
-                      Try Sample Logo
-                    </Button>
-                  ) : null}
-                </>
-              }
-            />
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#DFDCD2] bg-[#FDFCFA]/95 p-2 shadow-sm">
+              {onQuickAddLogo ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon="upload"
+                  onClick={onQuickAddLogo}
+                >
+                  Logo
+                </Button>
+              ) : null}
+              {onQuickAddText ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon="text"
+                  onClick={onQuickAddText}
+                >
+                  Text
+                </Button>
+              ) : null}
+              {onQuickLoadSample ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={loadingSample}
+                  onClick={onQuickLoadSample}
+                >
+                  Sample
+                </Button>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </div>
 
       {section.shape === 'triangle-roof' ? (
-        <div className="flex items-center gap-2 border-t border-[#323746] bg-[#262B37] px-3 py-1.5 text-[11px] text-sky-200/90">
-          <Icon name="info" size={14} className="shrink-0 text-sky-400" />
-          <span>
-            Shaded corners wrap along roof seams. Keep logos inside the dashed
-            blue triangle safe zone.
-          </span>
+        <div className="flex items-center gap-1.5 border-t border-[#E5E2DA] bg-[#FDFCFA] px-3 py-1.5 text-[11px] text-stone-500">
+          <Icon name="info" size={13} className="shrink-0 text-blue-700" />
+          <span>Safe print area inside dashed triangle</span>
         </div>
       ) : null}
     </div>

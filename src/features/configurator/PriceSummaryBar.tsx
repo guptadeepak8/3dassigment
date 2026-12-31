@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+﻿import { memo, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { DesignDraftRecord, PricingQuote } from '../../services/contracts';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
@@ -26,7 +26,7 @@ function formatMoney(amount: number): string {
   return amount < 0 ? `-$${abs}` : `$${abs}`;
 }
 
-export function PriceSummaryBar({
+export const PriceSummaryBar = memo(function PriceSummaryBar({
   quote,
   isQuoteLoading,
   quoteError,
@@ -46,16 +46,29 @@ export function PriceSummaryBar({
   const [draftMenuOpen, setDraftMenuOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!summaryOpen) return;
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape') setSummaryOpen(false);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        wrapperRef.current &&
+        !wrapperRef.current.contains(event.target as Node)
+      ) {
         setSummaryOpen(false);
       }
     };
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [summaryOpen]);
 
   const handleJsonFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -68,69 +81,53 @@ export function PriceSummaryBar({
       const text = await file.text();
       const res = onImportJson(text);
       if (!res.ok) {
-        setImportError(
-          `${res.error ?? 'That JSON file is not a valid configurator design.'} Make sure you select a file exported from this product.`
-        );
+        setImportError(res.error ?? 'Invalid configurator JSON file.');
       }
     } catch {
-      setImportError(
-        `We couldn't read "${file.name}". Please choose a valid .json design file.`
-      );
+      setImportError(`Could not read "${file.name}".`);
     }
   };
 
   return (
     <div
+      ref={wrapperRef}
       className="relative flex items-center gap-2"
       aria-label="Price quote and actions"
     >
-      {/* Compact Corner Price Tag Pill */}
       <button
         type="button"
         className={[
-          'group inline-flex min-h-10 items-center gap-2 rounded-xl border bg-[#2A2F3C] px-3 py-1.5 text-left transition-all',
+          'group inline-flex h-9 items-center gap-2 rounded-md border bg-[#F7F5EF] px-2.5 text-left transition-colors',
           summaryOpen
-            ? 'border-blue-500 ring-2 ring-blue-500/30'
-            : 'border-[#3C4355] hover:border-[#525B72] hover:bg-[#313746]',
+            ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600/25'
+            : 'border-[#DDD9CE] hover:border-[#CBC6B8] hover:bg-[#EFECE4]',
         ].join(' ')}
         aria-expanded={summaryOpen}
         aria-controls="corner-price-summary-drawer"
         onClick={() => setSummaryOpen((prev) => !prev)}
       >
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-500/15 text-blue-400">
-          <Icon name="tag" size={14} />
-        </span>
+        <Icon name="tag" size={14} className="text-blue-700" />
 
-        <span className="flex flex-col leading-tight">
-          <span className="flex items-center gap-1.5">
-            <strong
-              className={[
-                'text-sm font-extrabold text-slate-100 tabular-nums',
-                isQuoteLoading ? 'opacity-60' : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              data-testid="quote-total-price"
-            >
-              {quote ? formatMoney(quote.totalPrice) : '—'}
-            </strong>
-            {quote ? (
-              <span className="hidden rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300 sm:inline">
-                {quote.estimatedProductionDays}-Day Production
-              </span>
-            ) : null}
-          </span>
-          <span className="text-[10px] font-medium text-slate-400">
-            {summaryOpen ? 'Hide price summary' : 'View price summary'}
-          </span>
+        <span className="flex items-center gap-1.5">
+          <strong
+            className="text-sm font-bold text-stone-900 tabular-nums"
+            data-testid="quote-total-price"
+          >
+            {quote ? formatMoney(quote.totalPrice) : 'â€”'}
+          </strong>
+          {quote ? (
+            <span className="hidden rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800 sm:inline">
+              {quote.estimatedProductionDays}-Day
+            </span>
+          ) : null}
         </span>
 
         <Icon
           name="chevron-down"
           size={14}
           className={[
-            'ml-0.5 text-slate-400 transition-transform duration-150',
-            summaryOpen ? 'rotate-180 text-blue-400' : '',
+            'ml-0.5 text-stone-500 transition-transform duration-150',
+            summaryOpen ? 'rotate-180 text-blue-700' : '',
           ].join(' ')}
         />
       </button>
@@ -140,37 +137,36 @@ export function PriceSummaryBar({
         size="md"
         icon="cart"
         loading={isSubmittingCart}
-        disabled={!quote || isQuoteLoading}
+        disabled={!quote}
         onClick={() => void onAddToCart()}
       >
         Add to Cart
       </Button>
 
-      {/* On-Demand Soft-Dark Price Summary Drawer */}
       {summaryOpen ? (
         <aside
           id="corner-price-summary-drawer"
           aria-label="Price summary drawer"
-          className="studio-scroll absolute top-full right-0 z-50 mt-2 flex max-h-[calc(100vh-5.5rem)] w-[min(92vw,370px)] flex-col gap-3 overflow-y-auto rounded-2xl border border-[#3E4557] bg-[#242833] p-4 shadow-2xl"
+          className="studio-scroll absolute top-full right-0 z-50 mt-2 flex max-h-[calc(100vh-5rem)] w-[min(92vw,360px)] flex-col gap-3 overflow-y-auto rounded-lg border border-[#DDD9CE] bg-[#FDFCFA] p-4 shadow-xl"
         >
-          <div className="flex items-start justify-between gap-2 border-b border-[#343A4A] pb-3">
+          <div className="flex items-start justify-between gap-2 border-b border-[#E5E2DA] pb-3">
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <span className="text-[10px] font-bold tracking-wider text-stone-500 uppercase">
                 Order Price Summary
               </span>
               {isQuoteLoading && !quote ? (
                 <div
-                  className="mt-1.5 h-7 w-28 animate-pulse rounded-md bg-[#343A4A]"
+                  className="mt-1.5 h-7 w-28 animate-pulse rounded-md bg-[#EAE7DE]"
                   aria-label="Calculating quote"
                 />
               ) : (
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                  <strong className="text-2xl font-extrabold text-slate-100 tabular-nums">
-                    {quote ? formatMoney(quote.totalPrice) : '—'}
+                  <strong className="text-2xl font-extrabold text-stone-900 tabular-nums">
+                    {quote ? formatMoney(quote.totalPrice) : 'â€”'}
                   </strong>
                   {quote ? (
-                    <span className="text-xs font-medium text-slate-400 tabular-nums">
-                      ({formatMoney(quote.unitPrice)} each × {quote.quantity})
+                    <span className="text-xs font-medium text-stone-500 tabular-nums">
+                      ({formatMoney(quote.unitPrice)} Ã— {quote.quantity})
                     </span>
                   ) : null}
                 </div>
@@ -179,11 +175,11 @@ export function PriceSummaryBar({
 
             <button
               type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#323847] hover:text-white"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition hover:bg-[#EFECE4] hover:text-stone-800"
               aria-label="Close price summary"
               onClick={() => setSummaryOpen(false)}
             >
-              <Icon name="x" size={16} />
+              <Icon name="x" size={15} />
             </button>
           </div>
 
@@ -199,22 +195,12 @@ export function PriceSummaryBar({
             </div>
           ) : null}
 
-          {isQuoteLoading ? (
-            <div
-              className="relative h-1 w-full overflow-hidden rounded-full bg-[#323847]"
-              aria-live="polite"
-            >
-              <span className="animate-shimmer-bar absolute inset-y-0 left-0 w-1/3 rounded-full bg-blue-500" />
-              <span className="sr-only">Updating price quote...</span>
-            </div>
-          ) : null}
-
           {quoteError ? (
             <div
-              className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/15 p-3 text-xs text-red-200"
+              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
               role="alert"
             >
-              <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+              <Icon name="alert" size={15} className="mt-0.5 shrink-0" />
               <div className="flex flex-col gap-2">
                 <p>{quoteError}</p>
                 <Button
@@ -229,12 +215,11 @@ export function PriceSummaryBar({
             </div>
           ) : null}
 
-          {/* Itemized Breakdown */}
           {quote ? (
-            <div className="rounded-xl border border-[#343A4A] bg-[#1E222B] p-3">
-              <div className="mb-2 flex items-center justify-between text-xs font-bold text-slate-200">
-                <span>Itemized Breakdown</span>
-                <span className="font-medium text-slate-400">
+            <div className="rounded-md border border-[#E5E2DA] bg-[#F7F5EF] p-3">
+              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-stone-700">
+                <span>Breakdown</span>
+                <span className="font-normal text-stone-500">
                   {quote.lineItems.length} items
                 </span>
               </div>
@@ -242,17 +227,17 @@ export function PriceSummaryBar({
                 {quote.lineItems.map((item) => (
                   <li
                     key={item.code}
-                    className="flex items-start justify-between gap-2 text-slate-300"
+                    className="flex items-start justify-between gap-2 text-stone-600"
                   >
                     <span>{item.label}</span>
-                    <span className="shrink-0 font-semibold text-slate-100 tabular-nums">
+                    <span className="shrink-0 font-semibold text-stone-900 tabular-nums">
                       {formatMoney(item.totalAmount)}
                     </span>
                   </li>
                 ))}
                 {quote.discountAmount > 0 ? (
-                  <li className="mt-1 flex items-center justify-between gap-2 border-t border-[#343A4A] pt-1.5 font-semibold text-emerald-300">
-                    <span>Total Volume Savings</span>
+                  <li className="mt-1 flex items-center justify-between gap-2 border-t border-[#E5E2DA] pt-1.5 font-semibold text-emerald-700">
+                    <span>Volume Savings</span>
                     <span className="tabular-nums">
                       -{formatMoney(quote.discountAmount)}
                     </span>
@@ -262,7 +247,6 @@ export function PriceSummaryBar({
             </div>
           ) : null}
 
-          {/* Checkout & PDF Actions */}
           <div className="flex flex-col gap-2">
             <Button
               variant="primary"
@@ -270,7 +254,7 @@ export function PriceSummaryBar({
               icon="cart"
               fullWidth
               loading={isSubmittingCart}
-              disabled={!quote || isQuoteLoading}
+              disabled={!quote}
               onClick={() => void onAddToCart()}
             >
               Add to Cart
@@ -289,8 +273,7 @@ export function PriceSummaryBar({
             </Button>
           </div>
 
-          {/* CRM Drafts & JSON Backup */}
-          <div className="grid grid-cols-2 gap-1.5 border-t border-[#343A4A] pt-3">
+          <div className="grid grid-cols-2 gap-1.5 border-t border-[#E5E2DA] pt-3">
             <Button
               variant="secondary"
               size="sm"
@@ -347,24 +330,21 @@ export function PriceSummaryBar({
           </div>
 
           {draftMenuOpen ? (
-            <div className="rounded-xl border border-[#343A4A] bg-[#1E222B] p-2.5">
+            <div className="rounded-md border border-[#E5E2DA] bg-[#F7F5EF] p-2.5">
               {savedDrafts.length === 0 ? (
-                <p className="text-xs text-slate-400">
-                  No saved designs yet. Click <strong>Save Design</strong> first
-                  to store a snapshot.
-                </p>
+                <p className="text-xs text-stone-500">No saved designs yet.</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-1.5">
                   {savedDrafts.map((draft) => (
                     <li
                       key={draft.draftId}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[#343A4A] bg-[#242833] p-2 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-md border border-[#E5E2DA] bg-white p-2 text-xs"
                     >
                       <div className="flex min-w-0 flex-col">
-                        <strong className="truncate text-slate-100">
+                        <strong className="truncate text-stone-900">
                           {draft.draftId}
                         </strong>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-stone-500">
                           {new Date(draft.savedAt).toLocaleString()}
                         </span>
                       </div>
@@ -387,10 +367,10 @@ export function PriceSummaryBar({
 
           {importError ? (
             <div
-              className="flex items-start gap-2 rounded-lg border border-red-500/35 bg-red-500/15 p-2.5 text-xs text-red-200"
+              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700"
               role="alert"
             >
-              <Icon name="alert" size={15} className="mt-0.5 shrink-0" />
+              <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
               <span>{importError}</span>
             </div>
           ) : null}
@@ -398,4 +378,4 @@ export function PriceSummaryBar({
       ) : null}
     </div>
   );
-}
+});
