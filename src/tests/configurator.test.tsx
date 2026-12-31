@@ -80,47 +80,52 @@ describe('ConfiguratorApp integration flows', () => {
 
     // Switch from Front Roof to Front Valance
     const sectionsRegion = screen.getByRole('region', { name: 'Product sections' });
-    fireEvent.click(within(sectionsRegion).getByRole('button', { name: /Front Valance/i }));
-    expect(screen.getByText('2D Print Canvas — Front Valance')).toBeInTheDocument();
+    const frontValanceBtn = within(sectionsRegion).getByRole('button', { name: /Front Valance/i });
+    fireEvent.click(frontValanceBtn);
+    expect(frontValanceBtn).toHaveAttribute('aria-pressed', 'true');
 
     // Apply preset color Crimson Red (#DC2626) to Front Valance
     fireEvent.click(screen.getByRole('button', { name: 'Crimson Red (#DC2626)' }));
     expect(screen.getByText('#DC2626')).toBeInTheDocument();
 
     // Add a text layer and customize its string
-    fireEvent.click(screen.getAllByRole('button', { name: /Add Text/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Add Text/i }));
     const textInput = screen.getByLabelText('Text Content');
     fireEvent.change(textInput, { target: { value: 'BASECAMP HQ' } });
-    expect(screen.getByText('Text Layers (1)')).toBeInTheDocument();
+    expect(screen.getByText('Text (1)')).toBeInTheDocument();
 
     // Insert a sample logo into Front Valance
     fireEvent.click(screen.getByRole('button', { name: /Acme Outdoor Logo/i }));
     await waitFor(() => {
-      expect(screen.getByText('Logos & Artwork (1)')).toBeInTheDocument();
+      expect(screen.getByText('Logos (1)')).toBeInTheDocument();
     });
 
-    // Verify Front Roof remained independent (no layers, still #FFFFFF)
-    fireEvent.click(within(sectionsRegion).getByRole('button', { name: /Front Roof/i }));
-    expect(screen.getByText('2D Print Canvas — Front Roof')).toBeInTheDocument();
-    expect(screen.getByText('Text Layers (0)')).toBeInTheDocument();
-    expect(screen.getByText('Logos & Artwork (0)')).toBeInTheDocument();
+    // Switch to 2D Edit tab and confirm Konva 2D editor is active for Front Valance
+    fireEvent.click(screen.getByRole('tab', { name: '2D Canvas Editor' }));
+    expect(screen.getByLabelText('Front Valance 2D artwork editor')).toBeInTheDocument();
 
-    // Switch back to Front Valance, clear it, and Undo to restore
-    fireEvent.click(within(sectionsRegion).getByRole('button', { name: /Front Valance/i }));
-    expect(screen.getByText('Text Layers (1)')).toBeInTheDocument();
+    // Switch back to Style tab and verify Front Roof remained independent
+    fireEvent.click(screen.getByRole('tab', { name: /1\. Customize Sections/i }));
+    const styleSections = screen.getByRole('region', { name: 'Product sections' });
+    fireEvent.click(within(styleSections).getByRole('button', { name: /Front Roof/i }));
+    expect(screen.getByText('Text (0)')).toBeInTheDocument();
+    expect(screen.getByText('Logos (0)')).toBeInTheDocument();
+
+    // Switch back to Front Valance, clear it with red Clear button, and Undo to restore
+    fireEvent.click(within(styleSections).getByRole('button', { name: /Front Valance/i }));
+    expect(screen.getByText('Text (1)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Clear Front Valance' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Text Layers (0)')).toBeInTheDocument();
-      expect(screen.getByText('Logos & Artwork (0)')).toBeInTheDocument();
+      expect(screen.getByText('Text (0)')).toBeInTheDocument();
+      expect(screen.getByText('Logos (0)')).toBeInTheDocument();
     });
 
-    const undoButton = screen.getByRole('button', { name: 'Undo' });
-    fireEvent.click(undoButton);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo last change' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Text Layers (1)')).toBeInTheDocument();
-      expect(screen.getByText('Logos & Artwork (1)')).toBeInTheDocument();
+      expect(screen.getByText('Text (1)')).toBeInTheDocument();
+      expect(screen.getByText('Logos (1)')).toBeInTheDocument();
       expect(screen.getByText('#DC2626')).toBeInTheDocument();
     });
   });
@@ -139,7 +144,7 @@ describe('ConfiguratorApp integration flows', () => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$649.00');
     });
 
-    // Switch to Options & Accessories tab
+    // Switch to Accessories tab
     fireEvent.click(screen.getByRole('tab', { name: /2\. Options & Accessories/i }));
 
     // Select Full Back Wall (Single-Sided Print) (+$185 -> $834.00)
@@ -154,16 +159,16 @@ describe('ConfiguratorApp integration flows', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Next-Day Rush Production/i }));
     await waitFor(() => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$929.00');
-      expect(screen.getByText('1-Day Production')).toBeInTheDocument();
+      expect(screen.getByText('· 1d')).toBeInTheDocument();
     });
 
-    // Switch back to Customize Sections and verify conditional Back Wall appeared
+    // Switch back to Style and verify conditional Back Wall appeared
     fireEvent.click(screen.getByRole('tab', { name: /1\. Customize Sections/i }));
     const sectionsRegion = screen.getByRole('region', { name: 'Product sections' });
     expect(within(sectionsRegion).getByRole('button', { name: /Back Wall/i })).toBeInTheDocument();
   });
 
-  it('saves and loads drafts via CrmService and opens CartPayloadModal with collapsed Shopify JSON', async () => {
+  it('saves and loads drafts via CrmService and opens centered CartPayloadModal with collapsed Shopify JSON', async () => {
     const crmService = new MockCrmService();
 
     render(
@@ -186,13 +191,14 @@ describe('ConfiguratorApp integration flows', () => {
     });
 
     // Open the floating corner Price Summary drawer to Save & Load drafts
-    fireEvent.click(screen.getByRole('button', { name: /View price summary/i }));
+    const pricePill = screen.getByTestId('quote-total-price').closest('button') as HTMLButtonElement;
+    fireEvent.click(pricePill);
     const summaryDrawer = screen.getByRole('complementary', { name: 'Price summary drawer' });
 
     // Save Design via CrmService
     fireEvent.click(within(summaryDrawer).getByRole('button', { name: 'Save Design' }));
     await waitFor(() => {
-      expect(within(summaryDrawer).getByRole('button', { name: /Load Saved Design \(1\)/i })).toBeInTheDocument();
+      expect(within(summaryDrawer).getByRole('button', { name: /Load Saved \(1\)/i })).toBeInTheDocument();
     });
 
     // Change Front Roof back to Pure White (#FFFFFF) -> $649.00
@@ -201,23 +207,23 @@ describe('ConfiguratorApp integration flows', () => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$649.00');
     });
 
-    // Load Saved Design -> restores Royal Blue ($664.00)
-    fireEvent.click(within(summaryDrawer).getByRole('button', { name: /Load Saved Design \(1\)/i }));
+    // Load Saved -> restores Royal Blue ($664.00)
+    fireEvent.click(within(summaryDrawer).getByRole('button', { name: /Load Saved \(1\)/i }));
     await waitFor(() => {
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$664.00');
     });
 
-    // Close the corner Price Summary drawer before clicking Add to Cart
+    // Close the corner Price Summary drawer
     fireEvent.click(within(summaryDrawer).getByRole('button', { name: 'Close price summary' }));
     expect(screen.queryByRole('complementary', { name: 'Price summary drawer' })).not.toBeInTheDocument();
 
-    // Collapse & expand the Excalidraw-style left side panel
+    // Collapse & expand the Excalidraw-style floating left side panel
     fireEvent.click(screen.getByRole('button', { name: 'Collapse side panel' }));
     expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Expand side panel' }));
     expect(screen.getByRole('tabpanel')).toBeInTheDocument();
 
-    // Trigger Add to Cart -> opens CartPayloadModal with plain-English confirmation & collapsed <details>
+    // Trigger Add to Cart -> opens centered CartPayloadModal with collapsed Shopify JSON
     fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Ready for Checkout')).toBeInTheDocument();
@@ -326,7 +332,6 @@ describe('ConfiguratorApp integration flows', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Design updated from host page.')).toBeInTheDocument();
       // ($649 + $95) * 2 * (1 - 0.08) = 1488 * 0.92 = $1368.96
       expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$1368.96');
     });

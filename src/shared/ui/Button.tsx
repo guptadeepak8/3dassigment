@@ -1,4 +1,4 @@
-﻿import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -15,19 +15,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-700 text-white border border-blue-700 shadow-2xs hover:bg-blue-800 active:bg-blue-900',
+    'bg-[#6965DB] text-white border border-[#6965DB] hover:bg-[#5753C9] active:bg-[#4945B5]',
   secondary:
-    'bg-[#FDFCFA] text-stone-800 border border-[#DDD9CE] hover:bg-[#F3F1EA] hover:border-[#CBC6B8] active:bg-[#EAE7DE]',
+    'bg-[#F3F3F7] text-[#1B1B1F] border border-transparent hover:bg-[#E7E7F1] active:bg-[#DCDCEB]',
   ghost:
-    'bg-transparent text-stone-600 border border-transparent hover:bg-[#EFECE4] hover:text-stone-900',
+    'bg-transparent text-[#5B5B66] border border-transparent hover:bg-[#F3F3F7] hover:text-[#1B1B1F]',
   danger:
-    'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 hover:border-red-300',
+    'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] hover:bg-[#FECACA] active:bg-[#FCA5A5]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-md',
-  md: 'h-9 px-3 text-xs font-semibold gap-1.5 rounded-md',
-  lg: 'h-10 px-4 text-sm font-semibold gap-2 rounded-md',
+  sm: 'h-8 px-2.5 text-xs font-medium gap-1.5 rounded-lg',
+  md: 'h-9 px-3.5 text-xs font-semibold gap-1.5 rounded-lg',
+  lg: 'h-10 px-4 text-sm font-semibold gap-2 rounded-lg',
 };
 
 export function Button({
@@ -45,7 +45,7 @@ export function Button({
   const classes = [
     'inline-flex items-center justify-center whitespace-nowrap select-none transition-colors duration-150',
     'disabled:opacity-45 disabled:cursor-not-allowed',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6965DB]',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     fullWidth ? 'w-full' : '',

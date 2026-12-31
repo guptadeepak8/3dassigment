@@ -1,4 +1,4 @@
-﻿import {
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -39,7 +39,6 @@ import type {
 import { FormField } from '../../shared/patterns/FormField';
 import { Button } from '../../shared/ui/Button';
 import { Icon, type IconName } from '../../shared/ui/Icon';
-import { Toast, type ToastMessage } from '../../shared/ui/Toast';
 import { SectionCanvas2D } from '../editor2d/SectionCanvas2D';
 import {
   createDefaultTextLayer,
@@ -63,7 +62,7 @@ import { useIframeBridge } from './useIframeBridge';
 
 type WorkspaceTab = 'canvas2d' | 'customize' | 'options' | 'save';
 
-const SIDE_RAIL_TABS: Array<{
+const TOP_TOOLBAR_TABS: Array<{
   id: WorkspaceTab;
   shortLabel: string;
   accessibleLabel: string;
@@ -133,7 +132,7 @@ function ConfiguratorWorkspace({
     [schema, state]
   );
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('canvas2d');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('customize');
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activePreset, setActivePreset] = useState<CameraPresetId>('front-3q');
 
@@ -153,11 +152,13 @@ function ConfiguratorWorkspace({
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isSubmittingCart, setIsSubmittingCart] = useState(false);
 
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [cartModalOpen, setCartModalOpen] = useState(false);
-  const [cartPayload, setCartPayload] =
-    useState<ShopifyAddToCartPayload | null>(null);
-  const [cartItemKey, setCartItemKey] = useState<string | null>(null);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [cartResult, setCartResult] = useState<{
+    payload: ShopifyAddToCartPayload;
+    cartItemKey: string | null;
+  } | null>(null);
+  const [quickError, setQuickError] = useState<string | null>(null);
 
   const quickUploadInputRef = useRef<HTMLInputElement | null>(null);
   const controlsFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -169,11 +170,6 @@ function ConfiguratorWorkspace({
   const handleApplyInboundState = useCallback(
     (nextState: ConfiguratorState) => {
       store.getState().replaceConfig(nextState);
-      setToast({
-        id: `inbound-${Date.now()}`,
-        message: 'Design updated.',
-        tone: 'info',
-      });
     },
     [store]
   );
@@ -261,15 +257,16 @@ function ConfiguratorWorkspace({
   );
 
   const activeTabMeta =
-    SIDE_RAIL_TABS.find((t) => t.id === activeTab) ?? SIDE_RAIL_TABS[0];
+    TOP_TOOLBAR_TABS.find((t) => t.id === activeTab) ?? TOP_TOOLBAR_TABS[0];
 
   const handleSwitchProduct = (nextProductId: string) => {
     if (nextProductId === productId) return;
     store.getState().switchProduct(nextProductId);
+    setCartResult(null);
     setWebglError(null);
     setIsModelReady(false);
     setActivePreset('front-3q');
-    setActiveTab('canvas2d');
+    setActiveTab('customize');
     setSidebarOpen(true);
   };
 
@@ -280,6 +277,10 @@ function ConfiguratorWorkspace({
     },
     [store]
   );
+
+  const handleWebglError = useCallback((msg: string) => {
+    setWebglError(msg);
+  }, []);
 
   const handleQuickAddText = () => {
     const newLayer = createDefaultTextLayer(currentSection);
@@ -293,13 +294,10 @@ function ConfiguratorWorkspace({
     event.target.value = '';
     if (!file) return;
 
+    setQuickError(null);
     const validation = validateImageUploadFile(file);
     if (!validation.ok) {
-      setToast({
-        id: `upload-err-${Date.now()}`,
-        message: validation.error ?? 'Unsupported image file.',
-        tone: 'danger',
-      });
+      setQuickError(validation.error ?? 'Unsupported image file.');
       return;
     }
 
@@ -319,11 +317,7 @@ function ConfiguratorWorkspace({
       };
       store.getState().addImageLayer(currentSection.id, layer);
     } catch {
-      setToast({
-        id: `upload-decode-${Date.now()}`,
-        message: `Could not read "${file.name}".`,
-        tone: 'danger',
-      });
+      setQuickError(`Could not read "${file.name}".`);
     }
   };
 
@@ -337,6 +331,7 @@ function ConfiguratorWorkspace({
             : s.recommendedFor === 'roof'
       ) ?? SAMPLE_ARTWORKS[0];
 
+    setQuickError(null);
     setLoadingQuickSample(true);
     try {
       const decoded = await loadSampleArtworkAsDataUrl(preferred);
@@ -354,58 +349,28 @@ function ConfiguratorWorkspace({
       };
       store.getState().addImageLayer(currentSection.id, layer);
     } catch {
-      setToast({
-        id: `sample-err-${Date.now()}`,
-        message: 'Could not load sample logo.',
-        tone: 'danger',
-      });
+      setQuickError('Could not load sample logo.');
     } finally {
       setLoadingQuickSample(false);
     }
   };
 
   const handleClearSection = () => {
-    const snapshot = store.getState().clearSection(currentSection.id);
-    setToast({
-      id: `clear-${Date.now()}`,
-      message: `Cleared ${currentSection.label}.`,
-      tone: 'info',
-      undoLabel: 'Undo',
-      durationMs: 7000,
-      onUndo: () => store.getState().replaceConfig(snapshot, productId),
-    });
+    store.getState().clearSection(currentSection.id);
   };
 
   const handleResetEntireDesign = () => {
-    const snapshot = store.getState().resetDesign();
-    setToast({
-      id: `reset-${Date.now()}`,
-      message: `Reset ${schema.name}.`,
-      tone: 'warning',
-      undoLabel: 'Undo',
-      durationMs: 7500,
-      onUndo: () => store.getState().replaceConfig(snapshot, productId),
-    });
+    store.getState().resetDesign();
+    setCartResult(null);
   };
 
   const handleSaveDesign = async () => {
     if (!quote) return;
     setIsSavingDraft(true);
     try {
-      const saved = await crmService.saveDraft(state, quote);
+      await crmService.saveDraft(state, quote);
       const drafts = await crmService.listDrafts();
       setSavedDrafts(drafts);
-      setToast({
-        id: `save-${Date.now()}`,
-        message: `Saved (${saved.draftId}).`,
-        tone: 'success',
-      });
-    } catch {
-      setToast({
-        id: `save-err-${Date.now()}`,
-        message: 'Save failed. Export JSON instead.',
-        tone: 'danger',
-      });
     } finally {
       setIsSavingDraft(false);
     }
@@ -413,20 +378,8 @@ function ConfiguratorWorkspace({
 
   const handleLoadDraft = async (draftId: string) => {
     const draft = await crmService.loadDraft(draftId);
-    if (!draft) {
-      setToast({
-        id: `load-missing-${Date.now()}`,
-        message: 'Draft not found.',
-        tone: 'warning',
-      });
-      return;
-    }
+    if (!draft) return;
     store.getState().replaceConfig(draft.state, draft.productId);
-    setToast({
-      id: `load-${Date.now()}`,
-      message: `Loaded ${draft.draftId}.`,
-      tone: 'success',
-    });
   };
 
   const handleExportJson = () => {
@@ -443,11 +396,6 @@ function ConfiguratorWorkspace({
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    setToast({
-      id: `json-exp-${Date.now()}`,
-      message: `Exported ${filename}.`,
-      tone: 'success',
-    });
   };
 
   const handleImportJson = (
@@ -456,11 +404,6 @@ function ConfiguratorWorkspace({
     const parsed = parseConfiguratorState(jsonText, schema);
     if (!parsed.ok) return { ok: false, error: parsed.error };
     store.getState().replaceConfig(parsed.state, productId);
-    setToast({
-      id: `json-imp-${Date.now()}`,
-      message: 'Imported JSON.',
-      tone: 'success',
-    });
     return { ok: true };
   };
 
@@ -471,24 +414,13 @@ function ConfiguratorWorkspace({
       const snapshots3D =
         viewportRef.current?.captureSnapshots(['front-3q', 'rear-3q']) ?? [];
       const sectionThumbnails = await renderAllSectionThumbnails(schema, state);
-      const result = await generateProductionPdf({
+      await generateProductionPdf({
         schema,
         state,
         quote,
         snapshots3D,
         sectionThumbnails,
         autoDownload: true,
-      });
-      setToast({
-        id: `pdf-${Date.now()}`,
-        message: `Downloaded ${result.filename}.`,
-        tone: 'success',
-      });
-    } catch {
-      setToast({
-        id: `pdf-err-${Date.now()}`,
-        message: 'PDF export failed.',
-        tone: 'danger',
       });
     } finally {
       setIsExportingPdf(false);
@@ -507,22 +439,19 @@ function ConfiguratorWorkspace({
         pdfFilename
       );
       const result = await cartAdapter.submitAddToCart(payload);
-      setCartPayload(result.payload);
-      setCartItemKey(result.cartItemKey);
+      setCartResult({
+        payload: result.payload,
+        cartItemKey: result.cartItemKey,
+      });
+      setSummaryOpen(false);
       setCartModalOpen(true);
       emitAddToCart(result.payload);
-    } catch {
-      setToast({
-        id: `cart-err-${Date.now()}`,
-        message: 'Add to cart failed.',
-        tone: 'danger',
-      });
     } finally {
       setIsSubmittingCart(false);
     }
   };
 
-  const handleSelectSideTab = (tabId: WorkspaceTab) => {
+  const handleSelectTab = (tabId: WorkspaceTab) => {
     if (activeTab === tabId && sidebarOpen) {
       setSidebarOpen(false);
     } else {
@@ -541,7 +470,7 @@ function ConfiguratorWorkspace({
     <div
       ref={contentRef}
       className={[
-        'flex w-full flex-col bg-[#F6F5F0] text-stone-900',
+        'relative flex w-full flex-col bg-[#FAF9F7] text-[#1B1B1F]',
         isEmbed
           ? 'h-full min-h-[600px] overflow-hidden'
           : 'min-h-dvh sm:h-dvh sm:max-h-dvh sm:overflow-hidden',
@@ -556,169 +485,74 @@ function ConfiguratorWorkspace({
         onChange={(e) => void handleQuickUploadFile(e)}
       />
 
-      <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[#E5E2DA] bg-[#FDFCFA] px-4 py-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-sm font-bold tracking-tight text-stone-900 sm:text-base">
-            {schema.name}
-          </h1>
-
-          {allowProductSwitch && schemas.length > 1 ? (
-            <div
-              className="flex items-center gap-0.5 rounded-md border border-[#E5E2DA] bg-[#F2F0EA] p-0.5"
-              role="group"
-              aria-label="Product switcher"
-            >
-              {schemas.map((item) => {
-                const isSelected = item.id === productId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={[
-                      'rounded-sm px-2.5 py-1 text-xs font-medium transition-colors',
-                      isSelected
-                        ? 'bg-[#FDFCFA] text-blue-700 shadow-2xs'
-                        : 'text-stone-600 hover:text-stone-900',
-                    ].join(' ')}
-                    onClick={() => handleSwitchProduct(item.id)}
-                  >
-                    {item.id === 'canopy-tent-10x10'
-                      ? 'Canopy Tent 10x10'
-                      : '6ft Table Throw'}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="ml-auto sm:ml-0">
-          <PriceSummaryBar
-            quote={quote}
-            isQuoteLoading={isQuoteLoading}
-            quoteError={quoteError}
-            onRetryQuote={() => setQuoteRetryTick((t) => t + 1)}
-            onSaveDesign={handleSaveDesign}
-            onLoadDraft={handleLoadDraft}
-            savedDrafts={savedDrafts}
-            isSavingDraft={isSavingDraft}
-            onExportJson={handleExportJson}
-            onImportJson={handleImportJson}
-            onDownloadPdf={handleDownloadPdf}
-            isExportingPdf={isExportingPdf}
-            onAddToCart={handleAddToCart}
-            isSubmittingCart={isSubmittingCart}
-          />
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
-        <nav
-          aria-label="Configurator steps"
-          role="tablist"
-          className="flex shrink-0 items-center justify-between gap-1 border-b border-[#E5E2DA] bg-[#F2F0EA] p-1.5 sm:w-[68px] sm:flex-col sm:justify-start sm:border-r sm:border-b-0 sm:py-2"
-        >
-          {SIDE_RAIL_TABS.map((tab) => {
-            const isSelected = activeTab === tab.id && sidebarOpen;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                aria-label={tab.accessibleLabel}
-                className={[
-                  'relative flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-[11px] font-medium transition-colors sm:w-full sm:flex-none',
-                  isSelected
-                    ? 'bg-[#FDFCFA] text-blue-700 shadow-2xs ring-1 ring-[#E5E2DA]'
-                    : 'text-stone-600 hover:bg-[#EAE7DE] hover:text-stone-900',
-                ].join(' ')}
-                onClick={() => handleSelectSideTab(tab.id)}
-              >
-                {isSelected ? (
-                  <span
-                    className="hidden sm:block sm:absolute sm:top-2 sm:bottom-2 sm:left-0 sm:w-0.5 sm:rounded-full sm:bg-blue-700"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <Icon name={tab.icon} size={17} />
-                <span className="leading-none">{tab.shortLabel}</span>
-              </button>
-            );
-          })}
-
-          {!sidebarOpen ? (
-            <>
-              <div className="hidden h-px w-8 bg-[#DFDCD2] sm:my-1.5 sm:block" />
-              <button
-                type="button"
-                className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-md px-1.5 py-2 text-[11px] font-medium text-blue-700 transition-colors hover:bg-[#EAE7DE] sm:w-full"
-                aria-label="Expand side panel"
-                aria-expanded={false}
-                onClick={() => setSidebarOpen(true)}
-              >
-                <Icon name="panel-left" size={17} />
-                <span className="leading-none">Open</span>
-              </button>
-            </>
-          ) : null}
-        </nav>
-
-        {sidebarOpen ? (
-          <aside
-            role="tabpanel"
-            aria-label={activeTabMeta.panelTitle}
-            className="flex max-h-[48dvh] min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-[#E5E2DA] bg-[#FDFCFA] sm:h-full sm:max-h-none sm:w-[320px] sm:border-r sm:border-b-0 md:w-[350px] lg:w-[370px] xl:w-[400px]"
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <div className="z-20 flex shrink-0 flex-col gap-2.5 px-3 pt-16 pb-3 sm:h-full sm:flex-row sm:items-start sm:pt-[68px] sm:pr-0 sm:pb-4 sm:pl-4">
+          <nav
+            aria-label="Configurator steps"
+            role="tablist"
+            className="ex-card flex shrink-0 items-center justify-between gap-1 rounded-xl p-1.5 sm:w-[70px] sm:flex-col sm:justify-start"
           >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#E5E2DA] px-3.5 py-2.5">
-              <div className="flex min-w-0 items-center gap-2">
-                <Icon name={activeTabMeta.icon} size={15} className="shrink-0 text-blue-700" />
-                <h2 className="truncate text-xs font-bold text-stone-900">
-                  {activeTabMeta.panelTitle}
-                </h2>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1">
-                {canUndo ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon="undo"
-                    aria-label="Undo last change"
-                    onClick={() => store.getState().undo()}
-                  >
-                    Undo
-                  </Button>
-                ) : null}
-
-                {(activeTab === 'canvas2d' || activeTab === 'customize') &&
-                hasCustomContent ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    icon="trash"
-                    aria-label={`Clear ${currentSection.label}`}
-                    onClick={handleClearSection}
-                  >
-                    Clear
-                  </Button>
-                ) : null}
-
+            {TOP_TOOLBAR_TABS.map((tab) => {
+              const isSelected = activeTab === tab.id && sidebarOpen;
+              return (
                 <button
+                  key={tab.id}
                   type="button"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-500 transition-colors hover:bg-[#EFECE4] hover:text-stone-900"
-                  aria-label="Collapse side panel"
-                  aria-expanded={true}
-                  title="Collapse sidebar"
-                  onClick={() => setSidebarOpen(false)}
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  aria-label={tab.accessibleLabel}
+                  className={[
+                    'flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors sm:w-full sm:flex-none',
+                    isSelected
+                      ? 'bg-[#E0DFFF] text-[#4338CA]'
+                      : 'text-[#5B5B66] hover:bg-[#F3F3F7] hover:text-[#1B1B1F]',
+                  ].join(' ')}
+                  onClick={() => handleSelectTab(tab.id)}
                 >
-                  <Icon name="panel-left" size={15} />
+                  <Icon name={tab.icon} size={17} />
+                  <span className="leading-none">{tab.shortLabel}</span>
                 </button>
-              </div>
-            </div>
+              );
+            })}
+          </nav>
 
-            <div className="studio-scroll min-h-0 flex-1 overflow-y-auto">
+          {sidebarOpen ? (
+            <aside
+              role="tabpanel"
+              aria-label={activeTabMeta.panelTitle}
+              className="ex-card studio-scroll flex max-h-[50dvh] w-full flex-col gap-3.5 overflow-y-auto rounded-xl p-4 sm:max-h-full sm:w-[350px] lg:w-[370px]"
+            >
+              {canUndo ||
+              ((activeTab === 'canvas2d' || activeTab === 'customize') &&
+                hasCustomContent) ? (
+                <div className="flex items-center justify-end gap-1.5 border-b border-black/[0.06] pb-2.5">
+                  {canUndo ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon="undo"
+                      aria-label="Undo last change"
+                      onClick={() => store.getState().undo()}
+                    >
+                      Undo
+                    </Button>
+                  ) : null}
+
+                  {(activeTab === 'canvas2d' || activeTab === 'customize') &&
+                  hasCustomContent ? (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      icon="trash"
+                      aria-label={`Clear ${currentSection.label}`}
+                      onClick={handleClearSection}
+                    >
+                      Clear
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+
               {activeTab === 'canvas2d' ? (
                 <>
                   <SectionSelector
@@ -750,7 +584,17 @@ function ConfiguratorWorkspace({
                     loadingSample={loadingQuickSample}
                   />
 
-                  <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E5E2DA] px-3.5 py-3">
+                  {quickError ? (
+                    <div
+                      className="flex items-start gap-1.5 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700"
+                      role="alert"
+                    >
+                      <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+                      <span>{quickError}</span>
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <Button
                       variant="primary"
                       size="sm"
@@ -773,7 +617,7 @@ function ConfiguratorWorkspace({
                       icon="palette"
                       onClick={() => setActiveTab('customize')}
                     >
-                      Colors & Samples
+                      Style
                     </Button>
                   </div>
                 </>
@@ -846,11 +690,11 @@ function ConfiguratorWorkspace({
               ) : null}
 
               {activeTab === 'save' ? (
-                <div className="divide-y divide-[#E5E2DA]">
-                  <div className="flex flex-col gap-2.5 px-3.5 py-3">
-                    <h3 className="text-xs font-semibold text-stone-800">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-2">
+                    <span className="text-[11px] font-medium text-[#5B5B66]">
                       Drafts & Export
-                    </h3>
+                    </span>
                     <div className="flex flex-wrap gap-1.5">
                       <Button
                         variant="primary"
@@ -860,7 +704,7 @@ function ConfiguratorWorkspace({
                         disabled={!quote}
                         onClick={() => void handleSaveDesign()}
                       >
-                        Save Design
+                        Save
                       </Button>
                       <Button
                         variant="secondary"
@@ -886,50 +730,45 @@ function ConfiguratorWorkspace({
                         icon="trash"
                         onClick={handleResetEntireDesign}
                       >
-                        Reset All
+                        Reset
                       </Button>
                     </div>
 
                     {savedDrafts.length > 0 ? (
-                      <div className="mt-1 border-t border-[#E5E2DA] pt-2.5">
-                        <span className="mb-1.5 block text-[10px] font-bold text-stone-500 uppercase">
-                          Saved ({savedDrafts.length})
-                        </span>
-                        <ul className="flex flex-col gap-1.5">
-                          {savedDrafts.map((draft) => (
-                            <li
-                              key={draft.draftId}
-                              className="flex items-center justify-between gap-2 rounded-md border border-[#E5E2DA] bg-[#F7F5EF] px-2.5 py-1.5 text-xs"
+                      <ul className="mt-1 flex flex-col gap-1.5">
+                        {savedDrafts.map((draft) => (
+                          <li
+                            key={draft.draftId}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-[#F3F3F7] px-2.5 py-1.5 text-xs"
+                          >
+                            <div className="flex min-w-0 flex-col">
+                              <strong className="truncate text-[#1B1B1F]">
+                                {draft.draftId}
+                              </strong>
+                              <span className="text-[10px] text-[#868696]">
+                                {new Date(draft.savedAt).toLocaleString()}
+                              </span>
+                            </div>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() =>
+                                void handleLoadDraft(draft.draftId)
+                              }
                             >
-                              <div className="flex min-w-0 flex-col">
-                                <strong className="truncate text-stone-900">
-                                  {draft.draftId}
-                                </strong>
-                                <span className="text-[11px] text-stone-500">
-                                  {new Date(draft.savedAt).toLocaleString()}
-                                </span>
-                              </div>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() =>
-                                  void handleLoadDraft(draft.draftId)
-                                }
-                              >
-                                Load
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                              Load
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
                   </div>
 
-                  <div className="flex flex-col gap-2.5 px-3.5 py-3">
+                  <div className="flex flex-col gap-2">
                     <FormField label="Import JSON" error={jsonPasteError}>
                       <textarea
                         rows={4}
-                        className="w-full rounded-md border border-[#DDD9CE] bg-white p-2 font-mono text-[11px] text-stone-900 focus:border-blue-600 focus:outline-none"
+                        className="w-full rounded-lg border border-black/[0.08] bg-[#F7F7FA] p-2 font-mono text-[11px] text-[#1B1B1F] focus:border-[#6965DB] focus:bg-white focus:outline-none"
                         value={jsonPasteValue}
                         placeholder='{"schemaVersion":1,...}'
                         onChange={(e) => {
@@ -963,125 +802,192 @@ function ConfiguratorWorkspace({
                   </div>
                 </div>
               ) : null}
-            </div>
-          </aside>
-        ) : null}
+            </aside>
+          ) : null}
+        </div>
 
         <main
           aria-label="3D live product preview"
-          className="relative flex min-h-[340px] min-w-0 flex-1 flex-col overflow-hidden bg-[#EFECE6] sm:min-h-0"
+          className="relative h-[420px] min-w-0 flex-1 sm:h-full"
         >
-          <div className="relative min-h-0 flex-1">
-            {!isModelReady && !webglError ? (
-              <div
-                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-                role="status"
-              >
-                <span className="rounded-md border border-[#DDD9CE] bg-[#FDFCFA] px-3 py-1.5 text-xs font-medium text-stone-600 shadow-xs">
-                  Loading 3D...
-                </span>
-              </div>
-            ) : null}
+          {!isModelReady && !webglError ? (
+            <div
+              className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+              role="status"
+            >
+              <span className="ex-card rounded-lg px-3 py-1.5 text-xs font-medium text-[#5B5B66]">
+                Loading 3D...
+              </span>
+            </div>
+          ) : null}
 
-            <ThreeViewport
-              key={`${schema.id}-${viewportKey}`}
-              ref={viewportRef}
-              schema={schema}
-              state={state}
-              selectedSectionId={currentSection.id}
-              onSelectSection={handleSelectSectionFrom3D}
-              orbitLocked={orbitLocked}
-              onModelReadyChange={setIsModelReady}
-              onWebglError={(msg) => setWebglError(msg)}
-              className="h-full w-full"
-            />
+          <ThreeViewport
+            key={`${schema.id}-${viewportKey}`}
+            ref={viewportRef}
+            schema={schema}
+            state={state}
+            selectedSectionId={currentSection.id}
+            onSelectSection={handleSelectSectionFrom3D}
+            orbitLocked={orbitLocked}
+            onModelReadyChange={setIsModelReady}
+            onWebglError={handleWebglError}
+            className="h-full w-full"
+          />
 
-            {webglError ? (
-              <div
-                className="absolute inset-x-4 bottom-16 z-20 mx-auto flex max-w-md items-start gap-2.5 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-800 shadow-sm"
-                role="alert"
-              >
-                <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
-                <div className="flex flex-col gap-2">
-                  <p>{webglError}</p>
-                  <div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon="refresh"
-                      onClick={() => {
-                        setWebglError(null);
-                        setIsModelReady(false);
-                        setViewportKey((k) => k + 1);
-                      }}
-                    >
-                      Retry 3D
-                    </Button>
-                  </div>
+          {webglError ? (
+            <div
+              className="absolute inset-x-4 bottom-16 z-20 mx-auto flex max-w-md items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 shadow-sm"
+              role="alert"
+            >
+              <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+              <div className="flex flex-col gap-2">
+                <p>{webglError}</p>
+                <div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="refresh"
+                    onClick={() => {
+                      setWebglError(null);
+                      setIsModelReady(false);
+                      setViewportKey((k) => k + 1);
+                    }}
+                  >
+                    Retry 3D
+                  </Button>
                 </div>
               </div>
-            ) : null}
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#E5E2DA] bg-[#FDFCFA] px-3 py-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="border-r border-[#E5E2DA] pr-2.5 text-xs font-semibold text-stone-800">
-                {currentSection.label}
-              </span>
-              <div
-                className="flex flex-wrap items-center gap-1"
-                role="group"
-                aria-label="3D camera angles"
-              >
-                {CAMERA_PRESETS.map((preset) => {
-                  const isActive = activePreset === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={isActive}
-                      className={[
-                        'h-7 rounded-md px-2 text-xs font-medium transition-colors',
-                        isActive
-                          ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-200'
-                          : 'text-stone-600 hover:bg-[#EFECE4] hover:text-stone-900',
-                      ].join(' ')}
-                      onClick={() => {
-                        setActivePreset(preset.id);
-                        viewportRef.current?.setCameraPreset(preset.id);
-                      }}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
             </div>
-
-            <Button
-              variant={orbitLocked ? 'primary' : 'ghost'}
-              size="sm"
-              icon={orbitLocked ? 'lock' : 'unlock'}
-              aria-pressed={orbitLocked}
-              onClick={() => setOrbitLocked((locked) => !locked)}
-            >
-              {orbitLocked ? 'Unlock' : 'Lock Orbit'}
-            </Button>
-          </div>
+          ) : null}
         </main>
       </div>
 
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button
+            type="button"
+            className={[
+              'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors',
+              sidebarOpen
+                ? 'bg-[#E0DFFF] text-[#4338CA]'
+                : 'bg-[#ECECF4] text-[#1B1B1F] hover:bg-[#E1E0F0]',
+            ].join(' ')}
+            aria-label={sidebarOpen ? 'Collapse side panel' : 'Expand side panel'}
+            aria-expanded={sidebarOpen}
+            title="Toggle panel"
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            <Icon name="panel-left" size={17} />
+          </button>
+
+          <h1 className="sr-only">{schema.name}</h1>
+
+          {allowProductSwitch && schemas.length > 1 ? (
+            <div
+              className="ex-card flex items-center gap-0.5 rounded-xl p-1"
+              role="group"
+              aria-label="Product switcher"
+            >
+              {schemas.map((item) => {
+                const isSelected = item.id === productId;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={[
+                      'h-8 rounded-lg px-2.5 text-xs font-medium transition-colors',
+                      isSelected
+                        ? 'bg-[#E0DFFF] text-[#4338CA]'
+                        : 'text-[#5B5B66] hover:bg-[#F3F3F7] hover:text-[#1B1B1F]',
+                    ].join(' ')}
+                    onClick={() => handleSwitchProduct(item.id)}
+                  >
+                    {item.id === 'canopy-tent-10x10'
+                      ? 'Canopy Tent 10x10'
+                      : '6ft Table Throw'}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="pointer-events-auto ml-auto sm:ml-0">
+          <PriceSummaryBar
+            quote={quote}
+            isQuoteLoading={isQuoteLoading}
+            quoteError={quoteError}
+            onRetryQuote={() => setQuoteRetryTick((t) => t + 1)}
+            onSaveDesign={handleSaveDesign}
+            onLoadDraft={handleLoadDraft}
+            savedDrafts={savedDrafts}
+            isSavingDraft={isSavingDraft}
+            onExportJson={handleExportJson}
+            onImportJson={handleImportJson}
+            onDownloadPdf={handleDownloadPdf}
+            isExportingPdf={isExportingPdf}
+            onAddToCart={handleAddToCart}
+            isSubmittingCart={isSubmittingCart}
+            summaryOpen={summaryOpen}
+            onSummaryOpenChange={setSummaryOpen}
+          />
+        </div>
+      </header>
+
+      <div className="pointer-events-none z-20 flex justify-center px-3 pb-3 sm:absolute sm:right-4 sm:bottom-4 sm:px-0 sm:pb-0">
+        <div className="ex-card pointer-events-auto flex flex-wrap items-center gap-1 rounded-xl p-1">
+          <div
+            className="flex flex-wrap items-center gap-0.5"
+            role="group"
+            aria-label="3D camera angles"
+          >
+            {CAMERA_PRESETS.map((preset) => {
+              const isActive = activePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={[
+                    'h-7 rounded-lg px-2 text-xs font-medium transition-colors',
+                    isActive
+                      ? 'bg-[#E0DFFF] text-[#4338CA]'
+                      : 'text-[#5B5B66] hover:bg-[#F3F3F7] hover:text-[#1B1B1F]',
+                  ].join(' ')}
+                  onClick={() => {
+                    setActivePreset(preset.id);
+                    viewportRef.current?.setCameraPreset(preset.id);
+                  }}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="mx-0.5 h-4 w-px bg-black/[0.08]" aria-hidden="true" />
+
+          <Button
+            variant={orbitLocked ? 'primary' : 'ghost'}
+            size="sm"
+            icon={orbitLocked ? 'lock' : 'unlock'}
+            aria-pressed={orbitLocked}
+            onClick={() => setOrbitLocked((locked) => !locked)}
+          >
+            {orbitLocked ? 'Unlock' : 'Lock'}
+          </Button>
+        </div>
+      </div>
       <CartPayloadModal
         open={cartModalOpen}
         schema={schema}
-        payload={cartPayload}
-        cartItemKey={cartItemKey}
+        payload={cartResult?.payload ?? null}
+        cartItemKey={cartResult?.cartItemKey ?? null}
         onClose={() => setCartModalOpen(false)}
         onDownloadPdf={() => void handleDownloadPdf()}
         isExportingPdf={isExportingPdf}
       />
-
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

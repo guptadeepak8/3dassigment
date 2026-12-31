@@ -1,4 +1,4 @@
-﻿import type Konva from 'konva';
+import type Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import {
   Image as KonvaImage,
@@ -337,27 +337,27 @@ export function SectionCanvas2D({
   return (
     <div
       className={[
-        'flex shrink-0 flex-col border-t border-[#E5E2DA] bg-[#F4F2EC]',
+        'flex shrink-0 flex-col gap-1.5',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DA] bg-[#FDFCFA] px-3.5 py-2">
-        <span className="text-xs font-semibold text-stone-800">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-[#5B5B66]">
           {section.label}
         </span>
-        <span className="text-[11px] text-stone-500 tabular-nums">
-          {canvasSize.width} Ã— {canvasSize.height}
+        <span className="text-[11px] text-[#868696] tabular-nums">
+          {canvasSize.width} × {canvasSize.height}
         </span>
       </div>
 
       <div
         ref={stageContainerRef}
-        className="studio-dot-grid relative flex h-64 items-center justify-center overflow-hidden p-2.5"
+        className="relative flex h-56 items-center justify-center overflow-hidden rounded-lg border border-black/[0.08] bg-[#F7F7FA] p-2"
         aria-label={`${section.label} 2D artwork editor`}
       >
-        <div className="overflow-hidden rounded-sm border border-[#D4CFC4] shadow-sm">
+        <div className="overflow-hidden rounded-sm border border-black/10 shadow-xs">
           <Stage
             width={stageWidth}
             height={stageHeight}
@@ -477,8 +477,8 @@ export function SectionCanvas2D({
         </div>
 
         {isEmpty ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3">
-            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-md border border-[#DFDCD2] bg-[#FDFCFA]/95 p-2 shadow-sm">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2">
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-black/[0.07] bg-white/95 p-1.5 shadow-sm">
               {onQuickAddLogo ? (
                 <Button
                   variant="primary"
@@ -515,9 +515,9 @@ export function SectionCanvas2D({
       </div>
 
       {section.shape === 'triangle-roof' ? (
-        <div className="flex items-center gap-1.5 border-t border-[#E5E2DA] bg-[#FDFCFA] px-3 py-1.5 text-[11px] text-stone-500">
-          <Icon name="info" size={13} className="shrink-0 text-blue-700" />
-          <span>Safe print area inside dashed triangle</span>
+        <div className="flex items-center gap-1.5 text-[11px] text-[#868696]">
+          <Icon name="info" size={12} className="shrink-0 text-[#6965DB]" />
+          <span>Safe area inside dashed triangle</span>
         </div>
       ) : null}
     </div>

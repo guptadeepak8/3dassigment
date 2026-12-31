@@ -1,4 +1,4 @@
-﻿import { memo, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { memo, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import type { DesignDraftRecord, PricingQuote } from '../../services/contracts';
 import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
@@ -19,6 +19,8 @@ export interface PriceSummaryBarProps {
   isExportingPdf?: boolean;
   onAddToCart: () => Promise<void> | void;
   isSubmittingCart?: boolean;
+  summaryOpen: boolean;
+  onSummaryOpenChange: (open: boolean) => void;
 }
 
 function formatMoney(amount: number): string {
@@ -41,8 +43,9 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
   isExportingPdf = false,
   onAddToCart,
   isSubmittingCart = false,
+  summaryOpen,
+  onSummaryOpenChange,
 }: PriceSummaryBarProps) {
-  const [summaryOpen, setSummaryOpen] = useState(false);
   const [draftMenuOpen, setDraftMenuOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
@@ -52,14 +55,14 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
     if (!summaryOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSummaryOpen(false);
+      if (event.key === 'Escape') onSummaryOpenChange(false);
     };
     const onPointerDown = (event: PointerEvent) => {
       if (
         wrapperRef.current &&
         !wrapperRef.current.contains(event.target as Node)
       ) {
-        setSummaryOpen(false);
+        onSummaryOpenChange(false);
       }
     };
 
@@ -69,7 +72,7 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [summaryOpen]);
+  }, [summaryOpen, onSummaryOpenChange]);
 
   const handleJsonFileUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -97,37 +100,37 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
       <button
         type="button"
         className={[
-          'group inline-flex h-9 items-center gap-2 rounded-md border bg-[#F7F5EF] px-2.5 text-left transition-colors',
+          'inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-left transition-colors',
           summaryOpen
-            ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600/25'
-            : 'border-[#DDD9CE] hover:border-[#CBC6B8] hover:bg-[#EFECE4]',
+            ? 'border-[#6965DB] bg-[#E0DFFF] text-[#4338CA]'
+            : 'border-[#DDD9FF] bg-[#F1F0FF] text-[#4338CA] hover:bg-[#E6E4FF]',
         ].join(' ')}
         aria-expanded={summaryOpen}
         aria-controls="corner-price-summary-drawer"
-        onClick={() => setSummaryOpen((prev) => !prev)}
+        onClick={() => onSummaryOpenChange(!summaryOpen)}
       >
-        <Icon name="tag" size={14} className="text-blue-700" />
+        <Icon name="tag" size={14} className="text-[#5B57D1]" />
 
         <span className="flex items-center gap-1.5">
           <strong
-            className="text-sm font-bold text-stone-900 tabular-nums"
+            className="text-xs font-bold text-[#1B1B1F] tabular-nums sm:text-sm"
             data-testid="quote-total-price"
           >
-            {quote ? formatMoney(quote.totalPrice) : 'â€”'}
+            {quote ? formatMoney(quote.totalPrice) : '—'}
           </strong>
           {quote ? (
-            <span className="hidden rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-800 sm:inline">
-              {quote.estimatedProductionDays}-Day
+            <span className="hidden text-[11px] font-medium text-[#5B57D1] sm:inline">
+              · {quote.estimatedProductionDays}d
             </span>
           ) : null}
         </span>
 
         <Icon
           name="chevron-down"
-          size={14}
+          size={13}
           className={[
-            'ml-0.5 text-stone-500 transition-transform duration-150',
-            summaryOpen ? 'rotate-180 text-blue-700' : '',
+            'text-[#5B57D1] transition-transform duration-150',
+            summaryOpen ? 'rotate-180' : '',
           ].join(' ')}
         />
       </button>
@@ -147,26 +150,26 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
         <aside
           id="corner-price-summary-drawer"
           aria-label="Price summary drawer"
-          className="studio-scroll absolute top-full right-0 z-50 mt-2 flex max-h-[calc(100vh-5rem)] w-[min(92vw,360px)] flex-col gap-3 overflow-y-auto rounded-lg border border-[#DDD9CE] bg-[#FDFCFA] p-4 shadow-xl"
+          className="ex-card studio-scroll absolute top-full right-0 z-50 mt-2 flex max-h-[calc(100dvh-5.5rem)] w-[min(92vw,350px)] flex-col gap-3 overflow-y-auto rounded-xl p-4"
         >
-          <div className="flex items-start justify-between gap-2 border-b border-[#E5E2DA] pb-3">
+          <div className="flex items-start justify-between gap-2 border-b border-black/[0.06] pb-3">
             <div>
-              <span className="text-[10px] font-bold tracking-wider text-stone-500 uppercase">
-                Order Price Summary
+              <span className="text-[10px] font-semibold tracking-wider text-[#868696] uppercase">
+                Price Summary
               </span>
               {isQuoteLoading && !quote ? (
                 <div
-                  className="mt-1.5 h-7 w-28 animate-pulse rounded-md bg-[#EAE7DE]"
+                  className="mt-1 h-7 w-24 animate-pulse rounded-md bg-[#F3F3F7]"
                   aria-label="Calculating quote"
                 />
               ) : (
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
-                  <strong className="text-2xl font-extrabold text-stone-900 tabular-nums">
-                    {quote ? formatMoney(quote.totalPrice) : 'â€”'}
+                  <strong className="text-xl font-bold text-[#1B1B1F] tabular-nums">
+                    {quote ? formatMoney(quote.totalPrice) : '—'}
                   </strong>
                   {quote ? (
-                    <span className="text-xs font-medium text-stone-500 tabular-nums">
-                      ({formatMoney(quote.unitPrice)} Ã— {quote.quantity})
+                    <span className="text-xs text-[#868696] tabular-nums">
+                      ({formatMoney(quote.unitPrice)} × {quote.quantity})
                     </span>
                   ) : null}
                 </div>
@@ -175,11 +178,11 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
 
             <button
               type="button"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-400 transition hover:bg-[#EFECE4] hover:text-stone-800"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[#868696] transition hover:bg-[#F3F3F7] hover:text-[#1B1B1F]"
               aria-label="Close price summary"
-              onClick={() => setSummaryOpen(false)}
+              onClick={() => onSummaryOpenChange(false)}
             >
-              <Icon name="x" size={15} />
+              <Icon name="x" size={14} />
             </button>
           </div>
 
@@ -197,10 +200,10 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
 
           {quoteError ? (
             <div
-              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
               role="alert"
             >
-              <Icon name="alert" size={15} className="mt-0.5 shrink-0" />
+              <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
               <div className="flex flex-col gap-2">
                 <p>{quoteError}</p>
                 <Button
@@ -216,27 +219,21 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
           ) : null}
 
           {quote ? (
-            <div className="rounded-md border border-[#E5E2DA] bg-[#F7F5EF] p-3">
-              <div className="mb-2 flex items-center justify-between text-xs font-semibold text-stone-700">
-                <span>Breakdown</span>
-                <span className="font-normal text-stone-500">
-                  {quote.lineItems.length} items
-                </span>
-              </div>
+            <div className="rounded-lg bg-[#F7F7FA] p-2.5">
               <ul className="flex flex-col gap-1.5 text-xs">
                 {quote.lineItems.map((item) => (
                   <li
                     key={item.code}
-                    className="flex items-start justify-between gap-2 text-stone-600"
+                    className="flex items-start justify-between gap-2 text-[#5B5B66]"
                   >
                     <span>{item.label}</span>
-                    <span className="shrink-0 font-semibold text-stone-900 tabular-nums">
+                    <span className="shrink-0 font-semibold text-[#1B1B1F] tabular-nums">
                       {formatMoney(item.totalAmount)}
                     </span>
                   </li>
                 ))}
                 {quote.discountAmount > 0 ? (
-                  <li className="mt-1 flex items-center justify-between gap-2 border-t border-[#E5E2DA] pt-1.5 font-semibold text-emerald-700">
+                  <li className="mt-1 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-1.5 font-semibold text-emerald-700">
                     <span>Volume Savings</span>
                     <span className="tabular-nums">
                       -{formatMoney(quote.discountAmount)}
@@ -247,7 +244,7 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
             </div>
           ) : null}
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <Button
               variant="primary"
               size="lg"
@@ -273,7 +270,7 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 gap-1.5 border-t border-[#E5E2DA] pt-3">
+          <div className="grid grid-cols-2 gap-1.5 border-t border-black/[0.06] pt-2.5">
             <Button
               variant="secondary"
               size="sm"
@@ -298,7 +295,7 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
                 }
               }}
             >
-              Load Saved Design
+              Load Saved
               {savedDrafts.length > 0 ? ` (${savedDrafts.length})` : ''}
             </Button>
 
@@ -330,21 +327,21 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
           </div>
 
           {draftMenuOpen ? (
-            <div className="rounded-md border border-[#E5E2DA] bg-[#F7F5EF] p-2.5">
+            <div className="rounded-lg bg-[#F7F7FA] p-2">
               {savedDrafts.length === 0 ? (
-                <p className="text-xs text-stone-500">No saved designs yet.</p>
+                <p className="text-xs text-[#868696]">No saved designs yet.</p>
               ) : (
                 <ul className="flex flex-col gap-1.5">
                   {savedDrafts.map((draft) => (
                     <li
                       key={draft.draftId}
-                      className="flex items-center justify-between gap-2 rounded-md border border-[#E5E2DA] bg-white p-2 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-lg bg-white p-2 text-xs shadow-2xs"
                     >
                       <div className="flex min-w-0 flex-col">
-                        <strong className="truncate text-stone-900">
+                        <strong className="truncate text-[#1B1B1F]">
                           {draft.draftId}
                         </strong>
-                        <span className="text-[11px] text-stone-500">
+                        <span className="text-[10px] text-[#868696]">
                           {new Date(draft.savedAt).toLocaleString()}
                         </span>
                       </div>
@@ -367,7 +364,7 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
 
           {importError ? (
             <div
-              className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700"
               role="alert"
             >
               <Icon name="alert" size={14} className="mt-0.5 shrink-0" />

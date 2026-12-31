@@ -1,4 +1,4 @@
-﻿import type { ProductSchema, SectionSchema } from '../../core/schema/types';
+import type { ProductSchema, SectionSchema } from '../../core/schema/types';
 import { getActiveSections } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 
@@ -28,7 +28,7 @@ export function SectionSelector({
 
   return (
     <div
-      className="flex flex-col gap-3 px-3.5 py-3"
+      className="flex flex-col gap-3"
       role="region"
       aria-label="Product sections"
     >
@@ -38,7 +38,7 @@ export function SectionSelector({
 
         return (
           <div key={groupName} className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-bold tracking-wider text-stone-500 uppercase">
+            <span className="text-[11px] font-medium text-[#5B5B66]">
               {groupName}
             </span>
             <div
@@ -62,30 +62,30 @@ export function SectionSelector({
                     key={section.id}
                     type="button"
                     className={[
-                      'inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors',
+                      'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors',
                       isActive
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-[#DFDCD2] bg-[#F7F5EF] text-stone-700 hover:border-[#CBC6B8] hover:bg-[#EFECE4] hover:text-stone-900',
+                        ? 'bg-[#E0DFFF] text-[#4338CA]'
+                        : 'bg-[#F3F3F7] text-[#1B1B1F] hover:bg-[#E8E8F2]',
                     ].join(' ')}
                     aria-pressed={isActive}
                     onClick={() => onSelectSection(section.id)}
                   >
                     <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-stone-900/20"
+                      className="h-2.5 w-2.5 shrink-0 rounded-xs border border-black/15"
                       style={{ backgroundColor: bg }}
                       aria-hidden="true"
                     />
                     <span>{section.label}</span>
                     {isCustomized ? (
                       <span
-                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-blue-700 px-1 text-[10px] font-bold text-white"
+                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-[#6965DB] px-1 text-[10px] font-semibold text-white"
                         title={
                           layerCount > 0
                             ? `${layerCount} custom layer${layerCount > 1 ? 's' : ''}`
                             : 'Custom color applied'
                         }
                       >
-                        {layerCount > 0 ? layerCount : 'âœ“'}
+                        {layerCount > 0 ? layerCount : '✓'}
                       </span>
                     ) : null}
                   </button>

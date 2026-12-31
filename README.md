@@ -79,9 +79,9 @@ Swapping any of these mocks for live backend endpoints only requires passing new
 - Itemized pricing breakdown from `PricingQuote`
 - Per-section 2D thumbnails alongside exact background hex codes, text specs, and image placement metrics
 
-### 5. Lightweight Stack & Canva-Style Soft-Dark Studio UI (`src/styles/`, `src/shared/`)
-- **Focused dependencies:** `react`, `react-dom`, `three`, `konva` + `react-konva` (interactive 2D drag/resize/rotate `<Transformer>`), `zustand` (scoped configurator store), `lucide-react` (tree-shakeable icons), lazy-loaded `jspdf`, and build-time Tailwind CSS v4 (`src/styles/app.css`).
-- **Non-overlapping Canva studio layout:** Docked left vertical tool rail + collapsible inspector drawer with visual logo tiles, dedicated center workspace with `Split 2D + 3D` / `3D View` / `2D Focus` modes on a soft-dark charcoal studio theme, an unobtrusive corner price tag that expands the itemized quote summary on click, `Lock/Unlock 3D Orbit` for mobile scrolling, and Undo recovery when clearing or resetting designs.
+### 5. Lightweight Stack & Excalidraw-Style Floating UI (`src/styles/`, `src/shared/`)
+- **Focused dependencies:** `react`, `react-dom`, `three`, `konva` + `react-konva` (interactive 2D drag/resize/rotate `<Transformer>`), `zustand` (scoped configurator store with 25-step undo history), `lucide-react` (tree-shakeable icons), lazy-loaded `jspdf`, and build-time Tailwind CSS v4 (`src/styles/app.css`).
+- **Floating studio layout:** Warm milky-white canvas with a floating left vertical rail (`2D Edit`, `Style`, `Accessories`, `Save`), a fixed-width floating properties card alongside an auto-sized 3D stage (with transparent `ShadowMaterial` floor for a seamless invisible boundary and zero overlap), a top-right corner price pill that expands the itemized quote summary on click, and a centered blurred Add-to-Cart confirmation modal.
 
 ---
 

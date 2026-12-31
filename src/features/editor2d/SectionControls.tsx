@@ -1,4 +1,4 @@
-﻿import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import {
   downscaleImageFile,
   loadSampleArtworkAsDataUrl,
@@ -34,15 +34,15 @@ export interface SectionControlsProps {
 }
 
 const FONT_OPTIONS = [
-  { label: 'Modern Sans (Inter / Arial)', value: 'Inter, Arial, sans-serif' },
-  { label: 'Bold Display (Impact)', value: 'Impact, "Arial Black", sans-serif' },
-  { label: 'Classic Serif (Georgia)', value: 'Georgia, serif' },
-  { label: 'Clean Geometric (Trebuchet)', value: '"Trebuchet MS", sans-serif' },
-  { label: 'Technical Mono (Courier)', value: '"Courier New", monospace' },
+  { label: 'Modern Sans', value: 'Inter, Arial, sans-serif' },
+  { label: 'Bold Display', value: 'Impact, "Arial Black", sans-serif' },
+  { label: 'Classic Serif', value: 'Georgia, serif' },
+  { label: 'Geometric', value: '"Trebuchet MS", sans-serif' },
+  { label: 'Mono', value: '"Courier New", monospace' },
 ];
 
 const INPUT_CLS =
-  'w-full rounded-md border border-[#DDD9CE] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-stone-900 transition focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600';
+  'w-full rounded-lg border border-black/[0.08] bg-[#F7F7FA] px-2.5 py-1.5 text-xs font-medium text-[#1B1B1F] transition focus:border-[#6965DB] focus:bg-white focus:outline-none';
 
 function isLightHex(hex: string): boolean {
   const clean = hex.replace('#', '');
@@ -61,7 +61,7 @@ export function createDefaultTextLayer(section: SectionSchema): TextLayer {
     text: 'YOUR BRAND',
     fontFamily: 'Inter, Arial, sans-serif',
     fontSizePx: section.shape === 'triangle-roof' ? 68 : 52,
-    color: isLightBg ? '#0F172A' : '#FFFFFF',
+    color: isLightBg ? '#1B1B1F' : '#FFFFFF',
     uppercase: true,
     x: 0.5,
     y: section.shape === 'triangle-roof' ? 0.65 : 0.5,
@@ -108,7 +108,7 @@ export function SectionControls({
   const handleAddText = () => {
     const newLayer: TextLayer = {
       ...createDefaultTextLayer(section),
-      color: isLightHex(customization.backgroundColor) ? '#0F172A' : '#FFFFFF',
+      color: isLightHex(customization.backgroundColor) ? '#1B1B1F' : '#FFFFFF',
     };
     onAddTextLayer(newLayer);
     onSelectLayer({ kind: 'text', layerId: newLayer.id });
@@ -181,14 +181,13 @@ export function SectionControls({
   };
 
   return (
-    <div className="divide-y divide-[#E5E2DA] border-t border-[#E5E2DA]">
-      <section className="flex flex-col gap-2.5 px-3.5 py-3" aria-label="Section color">
+    <div className="flex flex-col gap-4">
+      <section className="flex flex-col gap-2" aria-label="Section color">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-stone-800">
-            <Icon name="palette" size={14} className="text-blue-700" />
-            <span>Fabric Color</span>
+          <h3 className="text-[11px] font-medium text-[#5B5B66]">
+            Background
           </h3>
-          <span className="font-mono text-[11px] text-stone-500 tabular-nums">
+          <span className="font-mono text-[10px] text-[#868696] tabular-nums">
             {customization.backgroundColor.toUpperCase()}
           </span>
         </div>
@@ -203,10 +202,10 @@ export function SectionControls({
                 key={preset.hex}
                 type="button"
                 className={[
-                  'flex h-7 w-7 items-center justify-center rounded-md border transition-transform hover:scale-105',
+                  'flex h-6 w-6 items-center justify-center rounded-md border transition-transform hover:scale-105',
                   isSelected
-                    ? 'border-blue-700 ring-2 ring-blue-600/30'
-                    : 'border-stone-900/15',
+                    ? 'border-[#6965DB] ring-2 ring-[#6965DB]/30'
+                    : 'border-black/15',
                 ].join(' ')}
                 style={{ backgroundColor: preset.hex }}
                 aria-label={`${preset.name} (${preset.hex})`}
@@ -217,9 +216,9 @@ export function SectionControls({
                 {isSelected ? (
                   <Icon
                     name="check"
-                    size={13}
+                    size={12}
                     style={{
-                      color: isLightHex(preset.hex) ? '#1C1917' : '#FFFFFF',
+                      color: isLightHex(preset.hex) ? '#1B1B1F' : '#FFFFFF',
                     }}
                   />
                 ) : null}
@@ -227,12 +226,17 @@ export function SectionControls({
             );
           })}
 
-          <label className="ml-1 inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[#DDD9CE] bg-[#F7F5EF] px-2 text-[11px] font-medium text-stone-700 hover:border-[#CBC6B8]">
-            <span>Custom</span>
+          <span className="mx-0.5 h-5 w-px bg-black/10" aria-hidden="true" />
+
+          <label
+            className="relative flex h-6 w-6 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-black/15"
+            style={{ backgroundColor: customization.backgroundColor }}
+            title="Custom color"
+          >
             <input
               type="color"
               aria-label="Custom Hex Color"
-              className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
               value={customization.backgroundColor}
               onChange={(e) => onChangeBackground(e.target.value)}
             />
@@ -240,11 +244,10 @@ export function SectionControls({
         </div>
       </section>
 
-      <section className="flex flex-col gap-2.5 px-3.5 py-3" aria-label="Logo and artwork layers">
+      <section className="flex flex-col gap-2" aria-label="Logo and artwork layers">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-stone-800">
-            <Icon name="image" size={14} className="text-blue-700" />
-            <span>Logos & Artwork ({customization.imageLayers.length})</span>
+          <h3 className="text-[11px] font-medium text-[#5B5B66]">
+            Logos ({customization.imageLayers.length})
           </h3>
           <div>
             <input
@@ -269,7 +272,7 @@ export function SectionControls({
 
         {uploadError ? (
           <div
-            className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700"
+            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700"
             role="alert"
           >
             <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
@@ -282,11 +285,11 @@ export function SectionControls({
             <button
               key={sample.id}
               type="button"
-              className="group flex flex-col items-center gap-1 rounded-md border border-[#E5E2DA] bg-[#F7F5EF] p-1.5 text-center transition hover:border-blue-600 hover:bg-blue-50/40 disabled:opacity-50"
+              className="group flex flex-col items-center gap-1 rounded-lg bg-[#F3F3F7] p-1.5 text-center transition hover:bg-[#E7E6FA] disabled:opacity-50"
               disabled={loadingSampleId === sample.id}
               onClick={() => void handleLoadSample(sample)}
             >
-              <div className="flex h-10 w-full items-center justify-center overflow-hidden rounded-sm border border-[#EBE8E0] bg-white p-1">
+              <div className="flex h-9 w-full items-center justify-center overflow-hidden rounded-md bg-white p-1">
                 <img
                   src={sample.url}
                   alt=""
@@ -294,7 +297,7 @@ export function SectionControls({
                   className="max-h-full max-w-full object-contain transition-transform group-hover:scale-105"
                 />
               </div>
-              <span className="line-clamp-1 text-[10px] font-medium text-stone-700">
+              <span className="line-clamp-1 text-[10px] font-medium text-[#3A3A44]">
                 {loadingSampleId === sample.id ? 'Loading...' : sample.label}
               </span>
             </button>
@@ -311,74 +314,75 @@ export function SectionControls({
                     key={layer.id}
                     type="button"
                     className={[
-                      'rounded-md border px-2 py-1 text-xs font-medium transition',
+                      'rounded-lg px-2 py-1 text-xs font-medium transition-colors',
                       isSelected
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-[#DFDCD2] bg-[#F7F5EF] text-stone-700 hover:text-stone-900',
+                        ? 'bg-[#E0DFFF] text-[#4338CA]'
+                        : 'bg-[#F3F3F7] text-[#3A3A44] hover:bg-[#E8E8F2]',
                     ].join(' ')}
                     aria-pressed={isSelected}
                     onClick={() =>
                       onSelectLayer({ kind: 'image', layerId: layer.id })
                     }
                   >
-                    Art {index + 1}: {layer.fileName.slice(0, 14)}
+                    Art {index + 1}
                   </button>
                 );
               })}
             </div>
 
             {activeImageLayer ? (
-              <div className="flex flex-col gap-2.5 border-t border-[#E5E2DA] pt-2.5">
-                <div className="grid grid-cols-2 gap-2">
-                  <FormField label="Scale">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min={0.1}
-                        max={2.0}
-                        step={0.05}
-                        className="w-full accent-blue-700"
-                        value={activeImageLayer.scale}
-                        onChange={(e) =>
-                          onUpdateImageLayer(activeImageLayer.id, {
-                            scale: Number(e.target.value),
-                          })
-                        }
-                      />
-                      <span className="w-9 text-right text-[11px] text-stone-600 tabular-nums">
-                        {Math.round(activeImageLayer.scale * 100)}%
-                      </span>
+              <div className="flex flex-col gap-2.5">
+                <FormField label="Scale">
+                  <div className="flex flex-col gap-1">
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={2.0}
+                      step={0.05}
+                      className="ex-range w-full"
+                      value={activeImageLayer.scale}
+                      onChange={(e) =>
+                        onUpdateImageLayer(activeImageLayer.id, {
+                          scale: Number(e.target.value),
+                        })
+                      }
+                    />
+                    <div className="flex justify-between text-[10px] text-[#868696] tabular-nums">
+                      <span>10%</span>
+                      <span>{Math.round(activeImageLayer.scale * 100)}%</span>
                     </div>
-                  </FormField>
+                  </div>
+                </FormField>
 
-                  <FormField label="Opacity">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="range"
-                        min={0.1}
-                        max={1.0}
-                        step={0.05}
-                        className="w-full accent-blue-700"
-                        value={activeImageLayer.opacity}
-                        onChange={(e) =>
-                          onUpdateImageLayer(activeImageLayer.id, {
-                            opacity: Number(e.target.value),
-                          })
-                        }
-                      />
-                      <span className="w-9 text-right text-[11px] text-stone-600 tabular-nums">
-                        {Math.round(activeImageLayer.opacity * 100)}%
-                      </span>
+                <FormField label="Opacity">
+                  <div className="flex flex-col gap-1">
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1.0}
+                      step={0.05}
+                      className="ex-range w-full"
+                      value={activeImageLayer.opacity}
+                      onChange={(e) =>
+                        onUpdateImageLayer(activeImageLayer.id, {
+                          opacity: Number(e.target.value),
+                        })
+                      }
+                    />
+                    <div className="flex justify-between text-[10px] text-[#868696] tabular-nums">
+                      <span>0</span>
+                      <span>{Math.round(activeImageLayer.opacity * 100)}</span>
                     </div>
-                  </FormField>
-                </div>
+                  </div>
+                </FormField>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <FormField label="Horizontal X%">
+                <div className="grid grid-cols-3 gap-1.5">
+                  <FormField label="X%">
                     <input
                       type="number"
                       min={2}
                       max={98}
+                      aria-label="Horizontal X%"
                       className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeImageLayer.x * 100)}
                       onChange={(e) =>
@@ -391,11 +395,12 @@ export function SectionControls({
                     />
                   </FormField>
 
-                  <FormField label="Vertical Y%">
+                  <FormField label="Y%">
                     <input
                       type="number"
                       min={2}
                       max={98}
+                      aria-label="Vertical Y%"
                       className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeImageLayer.y * 100)}
                       onChange={(e) =>
@@ -408,11 +413,12 @@ export function SectionControls({
                     />
                   </FormField>
 
-                  <FormField label="RotationÂ°">
+                  <FormField label="Rot°">
                     <input
                       type="number"
                       min={-180}
                       max={180}
+                      aria-label="Rotation°"
                       className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeImageLayer.rotationDeg)}
                       onChange={(e) =>
@@ -443,11 +449,10 @@ export function SectionControls({
         ) : null}
       </section>
 
-      <section className="flex flex-col gap-2.5 px-3.5 py-3" aria-label="Text layers">
+      <section className="flex flex-col gap-2" aria-label="Text layers">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-stone-800">
-            <Icon name="text" size={14} className="text-blue-700" />
-            <span>Text Layers ({customization.textLayers.length})</span>
+          <h3 className="text-[11px] font-medium text-[#5B5B66]">
+            Text ({customization.textLayers.length})
           </h3>
           <Button
             variant="secondary"
@@ -469,24 +474,24 @@ export function SectionControls({
                     key={layer.id}
                     type="button"
                     className={[
-                      'rounded-md border px-2 py-1 text-xs font-medium transition',
+                      'rounded-lg px-2 py-1 text-xs font-medium transition-colors',
                       isSelected
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-[#DFDCD2] bg-[#F7F5EF] text-stone-700 hover:text-stone-900',
+                        ? 'bg-[#E0DFFF] text-[#4338CA]'
+                        : 'bg-[#F3F3F7] text-[#3A3A44] hover:bg-[#E8E8F2]',
                     ].join(' ')}
                     aria-pressed={isSelected}
                     onClick={() =>
                       onSelectLayer({ kind: 'text', layerId: layer.id })
                     }
                   >
-                    Text {index + 1}: {(layer.text || 'Untitled').slice(0, 14)}
+                    Text {index + 1}
                   </button>
                 );
               })}
             </div>
 
             {activeTextLayer ? (
-              <div className="flex flex-col gap-2.5 border-t border-[#E5E2DA] pt-2.5">
+              <div className="flex flex-col gap-2.5">
                 <FormField label="Text Content">
                   <input
                     type="text"
@@ -500,7 +505,7 @@ export function SectionControls({
                   />
                 </FormField>
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   <FormField label="Font Style">
                     <select
                       className={INPUT_CLS}
@@ -520,10 +525,11 @@ export function SectionControls({
                   </FormField>
 
                   <div className="flex items-end gap-1.5">
-                    <FormField label="Text Color" className="shrink-0">
+                    <FormField label="Color" className="shrink-0">
                       <input
                         type="color"
-                        className="h-8 w-10 cursor-pointer rounded-md border border-[#DDD9CE] bg-white p-0.5"
+                        aria-label="Text Color"
+                        className="h-8 w-9 cursor-pointer rounded-lg border border-black/10 bg-[#F7F7FA] p-0.5"
                         value={activeTextLayer.color}
                         onChange={(e) =>
                           onUpdateTextLayer(activeTextLayer.id, {
@@ -542,19 +548,19 @@ export function SectionControls({
                         })
                       }
                     >
-                      AA
+                      Caps
                     </Button>
                   </div>
                 </div>
 
                 <FormField label="Font Size">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-1">
                     <input
                       type="range"
                       min={18}
                       max={160}
                       step={2}
-                      className="w-full accent-blue-700"
+                      className="ex-range w-full"
                       value={activeTextLayer.fontSizePx}
                       onChange={(e) =>
                         onUpdateTextLayer(activeTextLayer.id, {
@@ -562,18 +568,20 @@ export function SectionControls({
                         })
                       }
                     />
-                    <span className="w-11 text-right text-[11px] text-stone-600 tabular-nums">
-                      {activeTextLayer.fontSizePx} px
-                    </span>
+                    <div className="flex justify-between text-[10px] text-[#868696] tabular-nums">
+                      <span>18px</span>
+                      <span>{activeTextLayer.fontSizePx}px</span>
+                    </div>
                   </div>
                 </FormField>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <FormField label="Horizontal X%">
+                <div className="grid grid-cols-3 gap-1.5">
+                  <FormField label="X%">
                     <input
                       type="number"
                       min={2}
                       max={98}
+                      aria-label="Horizontal X%"
                       className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeTextLayer.x * 100)}
                       onChange={(e) =>
@@ -586,11 +594,12 @@ export function SectionControls({
                     />
                   </FormField>
 
-                  <FormField label="Vertical Y%">
+                  <FormField label="Y%">
                     <input
                       type="number"
                       min={2}
                       max={98}
+                      aria-label="Vertical Y%"
                       className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeTextLayer.y * 100)}
                       onChange={(e) =>
@@ -603,11 +612,12 @@ export function SectionControls({
                     />
                   </FormField>
 
-                  <FormField label="RotationÂ°">
+                  <FormField label="Rot°">
                     <input
                       type="number"
                       min={-180}
                       max={180}
+                      aria-label="Rotation°"
                       className={`${INPUT_CLS} tabular-nums`}
                       value={Math.round(activeTextLayer.rotationDeg)}
                       onChange={(e) =>
@@ -629,7 +639,7 @@ export function SectionControls({
                     icon="trash"
                     onClick={() => onRemoveTextLayer(activeTextLayer.id)}
                   >
-                    Delete Text Layer
+                    Delete Text
                   </Button>
                 </div>
               </div>

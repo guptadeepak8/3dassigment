@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../ui/Icon';
 
 export interface EmptyStateProps {
