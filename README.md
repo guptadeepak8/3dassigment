@@ -79,9 +79,9 @@ Swapping any of these mocks for live backend endpoints only requires passing new
 - Itemized pricing breakdown from `PricingQuote`
 - Per-section 2D thumbnails alongside exact background hex codes, text specs, and image placement metrics
 
-### 5. Minimal Dependencies & Canvas-First UI (`src/styles/`, `src/shared/`)
-- **Only 4 runtime dependencies:** `react`, `react-dom`, `three`, and lazy-loaded `jspdf`.
-- **Tailwind CSS v4 (build-time only) & Excalidraw-style studio layout:** Styled with Tailwind CSS (`src/styles/app.css`, zero runtime JS overhead) around a full-bleed 3D canvas, a collapsible left side-tab rail with visual logo tiles, and an unobtrusive floating corner price tag that opens the full quote breakdown on demand—plus `Lock/Unlock 3D Orbit` for mobile scrolling and Undo recovery when clearing sections or resetting a design.
+### 5. Lightweight Stack & Canva-Style Soft-Dark Studio UI (`src/styles/`, `src/shared/`)
+- **Focused dependencies:** `react`, `react-dom`, `three`, `konva` + `react-konva` (interactive 2D drag/resize/rotate `<Transformer>`), `zustand` (scoped configurator store), `lucide-react` (tree-shakeable icons), lazy-loaded `jspdf`, and build-time Tailwind CSS v4 (`src/styles/app.css`).
+- **Non-overlapping Canva studio layout:** Docked left vertical tool rail + collapsible inspector drawer with visual logo tiles, dedicated center workspace with `Split 2D + 3D` / `3D View` / `2D Focus` modes on a soft-dark charcoal studio theme, an unobtrusive corner price tag that expands the itemized quote summary on click, `Lock/Unlock 3D Orbit` for mobile scrolling, and Undo recovery when clearing or resetting designs.
 
 ---
 

@@ -17,12 +17,12 @@ export interface BadgeProps {
 }
 
 const BADGE_VARIANTS: Record<BadgeVariant, string> = {
-  neutral: 'bg-slate-100 text-slate-700 border-slate-200',
-  primary: 'bg-blue-50 text-blue-800 border-blue-200',
-  success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  warning: 'bg-amber-50 text-amber-800 border-amber-200',
-  danger: 'bg-red-50 text-red-800 border-red-200',
-  info: 'bg-sky-50 text-sky-800 border-sky-200',
+  neutral: 'bg-[#2E3340] text-slate-200 border-[#3F4657]',
+  primary: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+  success: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+  warning: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+  danger: 'bg-red-500/15 text-red-300 border-red-500/30',
+  info: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
 };
 
 export function Badge({

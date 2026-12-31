@@ -18,10 +18,10 @@ export interface ToastProps {
 }
 
 const TONE_CLASSES: Record<ToastTone, string> = {
-  info: 'border-slate-200 bg-slate-900 text-white',
-  success: 'border-emerald-700/40 bg-emerald-950 text-emerald-50',
-  warning: 'border-amber-600/40 bg-amber-950 text-amber-50',
-  danger: 'border-red-700/40 bg-red-950 text-red-50',
+  info: 'border-[#454D60] bg-[#2B303D] text-slate-100',
+  success: 'border-emerald-500/40 bg-[#1B2E28] text-emerald-100',
+  warning: 'border-amber-500/40 bg-[#32291C] text-amber-100',
+  danger: 'border-red-500/40 bg-[#331E22] text-red-100',
 };
 
 export function Toast({ toast, onDismiss }: ToastProps) {
@@ -36,14 +36,14 @@ export function Toast({ toast, onDismiss }: ToastProps) {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 justify-center px-4"
+      className="pointer-events-none fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 justify-center px-4"
       aria-live="polite"
       aria-atomic="true"
     >
       {toast ? (
         <div
           className={[
-            'pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-xl',
+            'pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-medium shadow-2xl',
             TONE_CLASSES[toast.tone ?? 'info'],
           ].join(' ')}
           role="status"

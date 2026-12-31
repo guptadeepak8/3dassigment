@@ -28,7 +28,7 @@ export function SectionSelector({
 
   return (
     <div
-      className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5"
+      className="flex flex-col gap-2.5 rounded-xl border border-[#343A4A] bg-[#292E3B] p-2.5"
       role="region"
       aria-label="Product sections"
     >
@@ -38,7 +38,7 @@ export function SectionSelector({
 
         return (
           <div key={groupName} className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
               {groupName}
             </span>
             <div
@@ -64,21 +64,21 @@ export function SectionSelector({
                     className={[
                       'inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all duration-150',
                       isActive
-                        ? 'border-blue-600 bg-blue-50 text-blue-800 shadow-2xs ring-1 ring-blue-600/20'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50',
+                        ? 'border-blue-500 bg-blue-500/20 text-blue-200 ring-1 ring-blue-500/35'
+                        : 'border-[#3C4355] bg-[#222631] text-slate-200 hover:border-[#4D566C] hover:bg-[#2F3544]',
                     ].join(' ')}
                     aria-pressed={isActive}
                     onClick={() => onSelectSection(section.id)}
                   >
                     <span
-                      className="h-3 w-3 shrink-0 rounded-full border border-slate-900/20"
+                      className="h-3 w-3 shrink-0 rounded-full border border-white/30"
                       style={{ backgroundColor: bg }}
                       aria-hidden="true"
                     />
                     <span>{section.label}</span>
                     {isCustomized ? (
                       <span
-                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-700 px-1 text-[10px] font-bold text-white"
+                        className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white"
                         title={
                           layerCount > 0
                             ? `${layerCount} custom layer${layerCount > 1 ? 's' : ''}`

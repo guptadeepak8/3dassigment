@@ -218,7 +218,7 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       container.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#EEF1F6');
+      scene.background = new THREE.Color('#1E222B');
 
       const initialPose = getCameraPoseForPreset('front-3q', schema.previewModel.type);
       const camera = new THREE.PerspectiveCamera(
@@ -260,12 +260,12 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       fillLight.position.set(-5, 4, -5);
       scene.add(fillLight);
 
-      // Ground plane & subtle contact grid
+      // Ground plane & subtle contact shadow floor (soft-dark studio)
       const groundGeom = new THREE.CircleGeometry(9, 48);
       const groundMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#E2E8F0'),
-        roughness: 0.95,
-        metalness: 0,
+        color: new THREE.Color('#282D39'),
+        roughness: 0.92,
+        metalness: 0.04,
       });
       const groundMesh = new THREE.Mesh(groundGeom, groundMat);
       groundMesh.rotation.x = -Math.PI / 2;

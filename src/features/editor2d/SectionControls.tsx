@@ -43,7 +43,7 @@ const FONT_OPTIONS = [
 ];
 
 const INPUT_CLS =
-  'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20';
+  'w-full rounded-lg border border-[#3E4557] bg-[#1E222B] px-2.5 py-1.5 text-xs font-medium text-slate-100 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25';
 
 function isLightHex(hex: string): boolean {
   const clean = hex.replace('#', '');
@@ -198,15 +198,15 @@ export function SectionControls({
     <div className="flex flex-col gap-3">
       {/* 1. Fabric Background Color */}
       <section
-        className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3"
+        className="flex flex-col gap-2.5 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3"
         aria-label="Section color"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-            <Icon name="palette" size={15} className="text-blue-700" />
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+            <Icon name="palette" size={15} className="text-blue-400" />
             <span>Fabric Color — {section.label}</span>
           </h3>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 tabular-nums">
+          <span className="rounded-md bg-[#1E222B] px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200 tabular-nums">
             {customization.backgroundColor.toUpperCase()}
           </span>
         </div>
@@ -223,8 +223,8 @@ export function SectionControls({
                 className={[
                   'flex h-8 w-8 items-center justify-center rounded-lg border transition-transform duration-100 hover:scale-105',
                   isSelected
-                    ? 'border-blue-700 ring-2 ring-blue-600/35'
-                    : 'border-slate-900/15',
+                    ? 'border-blue-400 ring-2 ring-blue-500/45'
+                    : 'border-white/20',
                 ].join(' ')}
                 style={{ backgroundColor: preset.hex }}
                 aria-label={`${preset.name} (${preset.hex})`}
@@ -245,7 +245,7 @@ export function SectionControls({
             );
           })}
 
-          <label className="ml-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
+          <label className="ml-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#3E4557] bg-[#1E222B] px-2 py-1 text-[11px] font-semibold text-slate-200 hover:border-slate-400">
             <span>Custom</span>
             <input
               type="color"
@@ -258,14 +258,14 @@ export function SectionControls({
         </div>
       </section>
 
-      {/* 2. Logo & Artwork Uploads (Visual Thumbnail Cards) */}
+      {/* 2. Logo & Artwork Uploads (Canva-style visual tiles) */}
       <section
-        className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3"
+        className="flex flex-col gap-2.5 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3"
         aria-label="Logo and artwork layers"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-            <Icon name="image" size={15} className="text-blue-700" />
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+            <Icon name="image" size={15} className="text-blue-400" />
             <span>Logos & Artwork ({customization.imageLayers.length})</span>
           </h3>
           <div>
@@ -291,7 +291,7 @@ export function SectionControls({
 
         {uploadError ? (
           <div
-            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-700"
+            className="flex items-start gap-2 rounded-lg border border-red-500/35 bg-red-500/15 p-2.5 text-xs font-medium text-red-200"
             role="alert"
           >
             <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
@@ -299,21 +299,20 @@ export function SectionControls({
           </div>
         ) : null}
 
-        {/* Visual Sample Gallery */}
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-slate-500">
-            Click a sample logo to place it on this panel:
+          <p className="mb-1.5 text-[11px] font-medium text-slate-400">
+            Click a sample logo to place on this panel:
           </p>
           <div className="grid grid-cols-3 gap-1.5">
             {SAMPLE_ARTWORKS.map((sample) => (
               <button
                 key={sample.id}
                 type="button"
-                className="group flex flex-col items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-center transition hover:border-blue-500 hover:bg-blue-50/50 disabled:opacity-50"
+                className="group flex flex-col items-center gap-1.5 rounded-xl border border-[#3B4254] bg-[#222631] p-2 text-center transition hover:border-blue-500 hover:bg-[#2C3242] disabled:opacity-50"
                 disabled={loadingSampleId === sample.id}
                 onClick={() => void handleLoadSample(sample)}
               >
-                <div className="flex h-11 w-full items-center justify-center overflow-hidden rounded-lg border border-slate-200/70 bg-white p-1.5">
+                <div className="flex h-11 w-full items-center justify-center overflow-hidden rounded-lg bg-slate-100 p-1.5">
                   <img
                     src={sample.url}
                     alt=""
@@ -321,7 +320,7 @@ export function SectionControls({
                     className="max-h-full max-w-full object-contain transition-transform duration-150 group-hover:scale-105"
                   />
                 </div>
-                <span className="line-clamp-1 text-[11px] font-semibold text-slate-800">
+                <span className="line-clamp-1 text-[11px] font-semibold text-slate-200">
                   {loadingSampleId === sample.id ? 'Loading...' : sample.label}
                 </span>
               </button>
@@ -345,8 +344,8 @@ export function SectionControls({
                     className={[
                       'rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
                       isSelected
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+                        ? 'border-blue-500 bg-blue-500/20 text-blue-200'
+                        : 'border-[#3E4557] bg-[#222631] text-slate-300 hover:bg-[#2F3544]',
                     ].join(' ')}
                     aria-pressed={isSelected}
                     onClick={() =>
@@ -360,7 +359,7 @@ export function SectionControls({
             </div>
 
             {activeImageLayer ? (
-              <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-[#383E4F] bg-[#222631] p-2.5">
                 <div className="grid grid-cols-2 gap-2">
                   <FormField label="Scale">
                     <div className="flex items-center gap-2">
@@ -369,7 +368,7 @@ export function SectionControls({
                         min={0.1}
                         max={2.0}
                         step={0.05}
-                        className="w-full accent-blue-700"
+                        className="w-full accent-blue-500"
                         value={activeImageLayer.scale}
                         onChange={(e) =>
                           onUpdateImageLayer(activeImageLayer.id, {
@@ -377,7 +376,7 @@ export function SectionControls({
                           })
                         }
                       />
-                      <span className="w-10 text-right text-[11px] font-semibold text-slate-700 tabular-nums">
+                      <span className="w-10 text-right text-[11px] font-semibold text-slate-300 tabular-nums">
                         {Math.round(activeImageLayer.scale * 100)}%
                       </span>
                     </div>
@@ -390,7 +389,7 @@ export function SectionControls({
                         min={0.1}
                         max={1.0}
                         step={0.05}
-                        className="w-full accent-blue-700"
+                        className="w-full accent-blue-500"
                         value={activeImageLayer.opacity}
                         onChange={(e) =>
                           onUpdateImageLayer(activeImageLayer.id, {
@@ -398,7 +397,7 @@ export function SectionControls({
                           })
                         }
                       />
-                      <span className="w-10 text-right text-[11px] font-semibold text-slate-700 tabular-nums">
+                      <span className="w-10 text-right text-[11px] font-semibold text-slate-300 tabular-nums">
                         {Math.round(activeImageLayer.opacity * 100)}%
                       </span>
                     </div>
@@ -477,12 +476,12 @@ export function SectionControls({
 
       {/* 3. Text Layers */}
       <section
-        className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3"
+        className="flex flex-col gap-2.5 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3"
         aria-label="Text layers"
       >
         <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-            <Icon name="text" size={15} className="text-blue-700" />
+          <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
+            <Icon name="text" size={15} className="text-blue-400" />
             <span>Text Layers ({customization.textLayers.length})</span>
           </h3>
           <Button
@@ -511,8 +510,8 @@ export function SectionControls({
                     className={[
                       'rounded-lg border px-2.5 py-1 text-xs font-semibold transition',
                       isSelected
-                        ? 'border-blue-600 bg-blue-50 text-blue-800'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100',
+                        ? 'border-blue-500 bg-blue-500/20 text-blue-200'
+                        : 'border-[#3E4557] bg-[#222631] text-slate-300 hover:bg-[#2F3544]',
                     ].join(' ')}
                     aria-pressed={isSelected}
                     onClick={() =>
@@ -526,7 +525,7 @@ export function SectionControls({
             </div>
 
             {activeTextLayer ? (
-              <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-[#383E4F] bg-[#222631] p-2.5">
                 <FormField label="Text Content">
                   <input
                     type="text"
@@ -563,7 +562,7 @@ export function SectionControls({
                     <FormField label="Text Color" className="shrink-0">
                       <input
                         type="color"
-                        className="h-8 w-10 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                        className="h-8 w-10 cursor-pointer rounded-lg border border-[#3E4557] bg-[#1E222B] p-0.5"
                         value={activeTextLayer.color}
                         onChange={(e) =>
                           onUpdateTextLayer(activeTextLayer.id, {
@@ -594,7 +593,7 @@ export function SectionControls({
                       min={18}
                       max={160}
                       step={2}
-                      className="w-full accent-blue-700"
+                      className="w-full accent-blue-500"
                       value={activeTextLayer.fontSizePx}
                       onChange={(e) =>
                         onUpdateTextLayer(activeTextLayer.id, {
@@ -602,7 +601,7 @@ export function SectionControls({
                         })
                       }
                     />
-                    <span className="w-12 text-right text-[11px] font-semibold text-slate-700 tabular-nums">
+                    <span className="w-12 text-right text-[11px] font-semibold text-slate-300 tabular-nums">
                       {activeTextLayer.fontSizePx} px
                     </span>
                   </div>
@@ -680,8 +679,8 @@ export function SectionControls({
 
       {/* 4. Clear Section Footer */}
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className="text-[11px] text-slate-500">
-          Updates 3D preview & quote live.
+        <span className="text-[11px] text-slate-400">
+          Syncs live with 3D preview & quote.
         </span>
         {hasCustomContent ? (
           <Button

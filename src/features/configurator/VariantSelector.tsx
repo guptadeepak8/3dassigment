@@ -44,13 +44,13 @@ export function VariantSelector({
           return (
             <fieldset
               key={group.id}
-              className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white p-3"
+              className="flex flex-col gap-2 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3"
             >
-              <legend className="text-xs font-bold text-slate-900">
+              <legend className="text-xs font-bold text-slate-100">
                 {group.label}
               </legend>
               {group.helperText ? (
-                <p className="text-[11px] leading-snug text-slate-500">
+                <p className="text-[11px] leading-snug text-slate-400">
                   {group.helperText}
                 </p>
               ) : null}
@@ -64,25 +64,25 @@ export function VariantSelector({
                       className={[
                         'flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition-all',
                         checked
-                          ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600/20'
-                          : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50',
+                          ? 'border-blue-500 bg-blue-500/15 ring-1 ring-blue-500/30'
+                          : 'border-[#3A4153] bg-[#222631] hover:border-[#4D566C] hover:bg-[#2C3140]',
                       ].join(' ')}
                     >
                       <input
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-blue-700"
+                        className="mt-0.5 h-4 w-4 rounded border-slate-500 accent-blue-500"
                         checked={checked}
                         onChange={() => onToggleMultiVariant(group.id, option.id)}
                       />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900">
+                        <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
                           <span>{option.label}</span>
-                          <span className="shrink-0 font-semibold text-slate-600 tabular-nums">
+                          <span className="shrink-0 font-semibold text-slate-300 tabular-nums">
                             {formatOptionDelta(option.priceDelta)}
                           </span>
                         </span>
                         {option.description ? (
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-slate-400">
                             {option.description}
                           </span>
                         ) : null}
@@ -100,13 +100,13 @@ export function VariantSelector({
         return (
           <fieldset
             key={group.id}
-            className="flex flex-col gap-2 rounded-xl border border-slate-200/80 bg-white p-3"
+            className="flex flex-col gap-2 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3"
           >
-            <legend className="text-xs font-bold text-slate-900">
+            <legend className="text-xs font-bold text-slate-100">
               {group.label}
             </legend>
             {group.helperText ? (
-              <p className="text-[11px] leading-snug text-slate-500">
+              <p className="text-[11px] leading-snug text-slate-400">
                 {group.helperText}
               </p>
             ) : null}
@@ -127,8 +127,8 @@ export function VariantSelector({
                     className={[
                       'flex w-full items-start gap-2.5 rounded-xl border p-2.5 text-left transition-all',
                       isSelected
-                        ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600/20'
-                        : 'border-slate-200 bg-slate-50/50 hover:border-slate-300 hover:bg-slate-50',
+                        ? 'border-blue-500 bg-blue-500/15 ring-1 ring-blue-500/30'
+                        : 'border-[#3A4153] bg-[#222631] hover:border-[#4D566C] hover:bg-[#2C3140]',
                     ].join(' ')}
                     onClick={() => onSelectSingleVariant(group.id, option.id)}
                   >
@@ -136,8 +136,8 @@ export function VariantSelector({
                       className={[
                         'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border',
                         isSelected
-                          ? 'border-blue-700 bg-blue-700 text-white'
-                          : 'border-slate-300 bg-white',
+                          ? 'border-blue-500 bg-blue-600 text-white'
+                          : 'border-slate-500 bg-[#1E222B]',
                       ].join(' ')}
                       aria-hidden="true"
                     >
@@ -146,26 +146,26 @@ export function VariantSelector({
 
                     {option.swatchColor ? (
                       <span
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-slate-900/20"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded-full border border-white/25"
                         style={{ backgroundColor: option.swatchColor }}
                         aria-hidden="true"
                       />
                     ) : null}
 
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-900">
+                      <span className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-100">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span>{option.label}</span>
                           {option.badge ? (
                             <Badge variant="primary">{option.badge}</Badge>
                           ) : null}
                         </span>
-                        <span className="shrink-0 font-semibold text-slate-600 tabular-nums">
+                        <span className="shrink-0 font-semibold text-slate-300 tabular-nums">
                           {formatOptionDelta(option.priceDelta)}
                         </span>
                       </span>
                       {option.description ? (
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-400">
                           {option.description}
                         </span>
                       ) : null}
@@ -179,7 +179,7 @@ export function VariantSelector({
       })}
 
       {/* Quantity Selector */}
-      <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+      <div className="rounded-xl border border-[#343A4A] bg-[#292E3B] p-3">
         <FormField
           label="Order Quantity"
           htmlFor={quantityInputId}
@@ -200,7 +200,7 @@ export function VariantSelector({
               type="number"
               min={1}
               max={999}
-              className="h-9 w-20 rounded-lg border border-slate-200 bg-white text-center text-sm font-bold text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="h-9 w-20 rounded-lg border border-[#3E4557] bg-[#1E222B] text-center text-sm font-bold text-slate-100 tabular-nums focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
               value={state.quantity}
               onChange={(e) => {
                 const parsed = Math.round(Number(e.target.value));
@@ -227,7 +227,7 @@ export function VariantSelector({
       </div>
 
       {/* Customer Production Note */}
-      <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+      <div className="rounded-xl border border-[#343A4A] bg-[#292E3B] p-3">
         <FormField
           label="Production & Artwork Note"
           optional
@@ -235,7 +235,7 @@ export function VariantSelector({
         >
           <textarea
             rows={3}
-            className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 shadow-2xs transition focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full rounded-lg border border-[#3E4557] bg-[#1E222B] p-2.5 text-xs text-slate-100 transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
             value={state.customerNote}
             placeholder="Example: Please match royal blue closely to PMS 286C."
             onChange={(e) => onChangeCustomerNote(e.target.value)}

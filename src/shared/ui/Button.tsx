@@ -15,13 +15,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-700 text-white border border-blue-700 shadow-xs hover:bg-blue-800 active:bg-blue-900',
+    'bg-blue-600 text-white border border-blue-500 shadow-xs hover:bg-blue-500 active:bg-blue-700',
   secondary:
-    'bg-white text-slate-900 border border-slate-200 shadow-2xs hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100',
+    'bg-[#2C313E] text-slate-100 border border-[#3E4556] hover:bg-[#353B4B] hover:border-[#4B5368] active:bg-[#272B36]',
   ghost:
-    'bg-transparent text-slate-700 border border-transparent hover:bg-slate-100 hover:text-slate-900',
+    'bg-transparent text-slate-300 border border-transparent hover:bg-[#2E3340] hover:text-white',
   danger:
-    'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 hover:border-red-300',
+    'bg-red-500/15 text-red-300 border border-red-500/30 hover:bg-red-500/25 hover:text-red-200',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -44,8 +44,8 @@ export function Button({
 }: ButtonProps) {
   const classes = [
     'inline-flex items-center justify-center whitespace-nowrap select-none transition-colors duration-150',
-    'disabled:opacity-50 disabled:cursor-not-allowed',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600',
+    'disabled:opacity-45 disabled:cursor-not-allowed',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400',
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     fullWidth ? 'w-full' : '',

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useStore } from 'zustand';
 import {
   loadSampleArtworkAsDataUrl,
   SAMPLE_ARTWORKS,
@@ -15,17 +16,13 @@ import {
   listProductSchemas,
 } from '../../core/schema/registry';
 import {
-  createInitialState,
   getActiveSections,
   getSectionCanvasSize,
   parseConfiguratorState,
   serializeConfiguratorState,
 } from '../../core/state/serialization';
-import type {
-  ConfiguratorState,
-  ImageLayer,
-  TextLayer,
-} from '../../core/state/types';
+import type { ConfiguratorState, ImageLayer } from '../../core/state/types';
+import { createConfiguratorStore } from '../../core/state/useConfiguratorStore';
 import {
   ServiceProvider,
   useServices,
@@ -41,7 +38,6 @@ import { Badge } from '../../shared/ui/Badge';
 import { Button } from '../../shared/ui/Button';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { Toast, type ToastMessage } from '../../shared/ui/Toast';
-import type { HitTestResult } from '../compositor/hitTest2D';
 import { SectionCanvas2D } from '../editor2d/SectionCanvas2D';
 import {
   createDefaultTextLayer,
@@ -64,6 +60,7 @@ import { VariantSelector } from './VariantSelector';
 import { useIframeBridge } from './useIframeBridge';
 
 type WorkspaceTab = 'customize' | 'options' | 'save';
+type StageViewMode = 'split' | '3d' | '2d';
 
 const SIDE_RAIL_TABS: Array<{
   id: WorkspaceTab;
@@ -108,28 +105,30 @@ function ConfiguratorWorkspace({
   const { pricingService, crmService, cartAdapter } = useServices();
   const schemas = useMemo(() => listProductSchemas(), []);
 
-  const [productId, setProductId] = useState<string>(() =>
-    getProductSchemaById(initialProductId).id
+  // Scoped Zustand store per ConfiguratorWorkspace instance
+  const storeRef = useRef<ReturnType<typeof createConfiguratorStore> | null>(
+    null
   );
+  if (!storeRef.current) {
+    storeRef.current = createConfiguratorStore(initialProductId);
+  }
+  const store = storeRef.current;
+
+  const productId = useStore(store, (s) => s.productId);
+  const state = useStore(store, (s) => s.config);
+  const selectedSectionId = useStore(store, (s) => s.selectedSectionId);
+  const selectedLayer = useStore(store, (s) => s.selectedLayer);
+
   const schema = useMemo(() => getProductSchemaById(productId), [productId]);
-
-  const [state, setState] = useState<ConfiguratorState>(() =>
-    createInitialState(getProductSchemaById(initialProductId))
-  );
-
   const activeSections = useMemo(
     () => getActiveSections(schema, state),
     [schema, state]
   );
 
-  const [selectedSectionId, setSelectedSectionId] = useState<string>(
-    () => activeSections[0]?.id ?? schema.sections[0].id
-  );
-  const [selectedLayer, setSelectedLayer] = useState<HitTestResult | null>(
-    null
-  );
+  // Studio UI layout state (Canva docked sidebar + stage mode)
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('customize');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [stageMode, setStageMode] = useState<StageViewMode>('split');
 
   // 3D Viewport state
   const viewportRef = useRef<ThreeViewportHandle | null>(null);
@@ -156,27 +155,22 @@ function ConfiguratorWorkspace({
   const [cartItemKey, setCartItemKey] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // Quick-add file input ref & sample loading
   const controlsFileInputRef = useRef<HTMLInputElement | null>(null);
   const [loadingQuickSample, setLoadingQuickSample] = useState(false);
-
-  // JSON paste import box on Save & Export tab
   const [jsonPasteValue, setJsonPasteValue] = useState('');
   const [jsonPasteError, setJsonPasteError] = useState<string | null>(null);
-
   const contentRef = useRef<HTMLDivElement | null>(null);
 
   const handleApplyInboundState = useCallback(
     (nextState: ConfiguratorState) => {
-      setState(nextState);
-      setSelectedLayer(null);
+      store.getState().replaceConfig(nextState);
       setToast({
         id: `inbound-${Date.now()}`,
         message: 'Design updated from host page.',
         tone: 'info',
       });
     },
-    []
+    [store]
   );
 
   const { isEmbed, allowProductSwitch, emitAddToCart } = useIframeBridge({
@@ -186,31 +180,16 @@ function ConfiguratorWorkspace({
     onApplyInboundState: handleApplyInboundState,
   });
 
-  // Keep selectedSectionId valid when conditional walls/panels toggle off
-  useEffect(() => {
-    const isStillActive = activeSections.some(
-      (s) => s.id === selectedSectionId
-    );
-    if (!isStillActive && activeSections[0]) {
-      setSelectedSectionId(activeSections[0].id);
-      setSelectedLayer(null);
-    }
-  }, [activeSections, selectedSectionId]);
-
-  // Load saved drafts on mount
   useEffect(() => {
     let active = true;
     void crmService.listDrafts().then((drafts) => {
-      if (active) {
-        setSavedDrafts(drafts);
-      }
+      if (active) setSavedDrafts(drafts);
     });
     return () => {
       active = false;
     };
   }, [crmService]);
 
-  // Recalculate quote via PricingService whenever state or schema changes
   useEffect(() => {
     const controller = new AbortController();
     setIsQuoteLoading(true);
@@ -267,195 +246,25 @@ function ConfiguratorWorkspace({
 
   const handleSwitchProduct = (nextProductId: string) => {
     if (nextProductId === productId) return;
-    const nextSchema = getProductSchemaById(nextProductId);
-    const nextState = createInitialState(nextSchema);
-    setProductId(nextSchema.id);
-    setState(nextState);
-    setSelectedSectionId(nextSchema.sections[0].id);
-    setSelectedLayer(null);
+    store.getState().switchProduct(nextProductId);
     setWebglError(null);
     setIsModelReady(false);
     setActiveTab('customize');
     setSidebarOpen(true);
   };
 
-  const updateStateWithTimestamp = useCallback(
-    (updater: (prev: ConfiguratorState) => ConfiguratorState) => {
-      setState((prev) => ({
-        ...updater(prev),
-        updatedAt: new Date().toISOString(),
-      }));
+  const handleSelectSectionFrom3D = useCallback(
+    (sectionId: string) => {
+      store.getState().selectSection(sectionId);
+      setActiveTab('customize');
+      setSidebarOpen(true);
     },
-    []
+    [store]
   );
-
-  const handleSelectSectionFrom3D = useCallback((sectionId: string) => {
-    setSelectedSectionId(sectionId);
-    setSelectedLayer(null);
-    setActiveTab('customize');
-    setSidebarOpen(true);
-  }, []);
-
-  const handleChangeBackground = (hex: string) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id] ?? {
-        sectionId: currentSection.id,
-        backgroundColor: currentSection.defaultBackground,
-        textLayers: [],
-        imageLayers: [],
-      };
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            backgroundColor: hex,
-          },
-        },
-      };
-    });
-  };
-
-  const handleAddTextLayer = (layer: TextLayer) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id] ?? {
-        sectionId: currentSection.id,
-        backgroundColor: currentSection.defaultBackground,
-        textLayers: [],
-        imageLayers: [],
-      };
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            textLayers: [...sec.textLayers, layer],
-          },
-        },
-      };
-    });
-  };
-
-  const handleUpdateTextLayer = (
-    layerId: string,
-    patch: Partial<TextLayer>
-  ) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id];
-      if (!sec) return prev;
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            textLayers: sec.textLayers.map((l) =>
-              l.id === layerId ? { ...l, ...patch } : l
-            ),
-          },
-        },
-      };
-    });
-  };
-
-  const handleRemoveTextLayer = (layerId: string) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id];
-      if (!sec) return prev;
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            textLayers: sec.textLayers.filter((l) => l.id !== layerId),
-          },
-        },
-      };
-    });
-    setSelectedLayer((curr) => (curr?.layerId === layerId ? null : curr));
-  };
-
-  const handleAddImageLayer = (layer: ImageLayer) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id] ?? {
-        sectionId: currentSection.id,
-        backgroundColor: currentSection.defaultBackground,
-        textLayers: [],
-        imageLayers: [],
-      };
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            imageLayers: [...sec.imageLayers, layer],
-          },
-        },
-      };
-    });
-  };
-
-  const handleUpdateImageLayer = (
-    layerId: string,
-    patch: Partial<ImageLayer>
-  ) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id];
-      if (!sec) return prev;
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            imageLayers: sec.imageLayers.map((l) =>
-              l.id === layerId ? { ...l, ...patch } : l
-            ),
-          },
-        },
-      };
-    });
-  };
-
-  const handleRemoveImageLayer = (layerId: string) => {
-    updateStateWithTimestamp((prev) => {
-      const sec = prev.sections[currentSection.id];
-      if (!sec) return prev;
-      return {
-        ...prev,
-        sections: {
-          ...prev.sections,
-          [currentSection.id]: {
-            ...sec,
-            imageLayers: sec.imageLayers.filter((l) => l.id !== layerId),
-          },
-        },
-      };
-    });
-    setSelectedLayer((curr) => (curr?.layerId === layerId ? null : curr));
-  };
-
-  const handleUpdateLayerPosition = (
-    kind: 'text' | 'image',
-    layerId: string,
-    x: number,
-    y: number
-  ) => {
-    if (kind === 'text') {
-      handleUpdateTextLayer(layerId, { x, y });
-    } else {
-      handleUpdateImageLayer(layerId, { x, y });
-    }
-  };
 
   const handleQuickAddText = () => {
     const newLayer = createDefaultTextLayer(currentSection);
-    handleAddTextLayer(newLayer);
-    setSelectedLayer({ kind: 'text', layerId: newLayer.id });
+    store.getState().addTextLayer(currentSection.id, newLayer);
   };
 
   const handleQuickLoadSample = async () => {
@@ -483,12 +292,12 @@ function ConfiguratorWorkspace({
         rotationDeg: 0,
         opacity: 1,
       };
-      handleAddImageLayer(layer);
-      setSelectedLayer({ kind: 'image', layerId: layer.id });
+      store.getState().addImageLayer(currentSection.id, layer);
     } catch {
       setToast({
         id: `sample-err-${Date.now()}`,
-        message: 'Could not load sample artwork. Please try uploading your own logo.',
+        message:
+          'Could not load sample artwork. Please try uploading your own logo.',
         tone: 'danger',
       });
     } finally {
@@ -497,84 +306,29 @@ function ConfiguratorWorkspace({
   };
 
   const handleClearSection = () => {
-    const snapshot: ConfiguratorState = JSON.parse(
-      JSON.stringify(state)
-    ) as ConfiguratorState;
-
-    updateStateWithTimestamp((prev) => ({
-      ...prev,
-      sections: {
-        ...prev.sections,
-        [currentSection.id]: {
-          sectionId: currentSection.id,
-          backgroundColor: currentSection.defaultBackground,
-          textLayers: [],
-          imageLayers: [],
-        },
-      },
-    }));
-    setSelectedLayer(null);
-
+    const snapshot = store.getState().clearSection(currentSection.id);
     setToast({
       id: `clear-${Date.now()}`,
       message: `Cleared ${currentSection.label}.`,
       tone: 'info',
       undoLabel: 'Undo',
       durationMs: 7000,
-      onUndo: () => {
-        setState(snapshot);
-      },
+      onUndo: () => store.getState().replaceConfig(snapshot, productId),
     });
   };
 
   const handleResetEntireDesign = () => {
-    const snapshot: ConfiguratorState = JSON.parse(
-      JSON.stringify(state)
-    ) as ConfiguratorState;
-    setState(createInitialState(schema));
-    setSelectedLayer(null);
+    const snapshot = store.getState().resetDesign();
     setToast({
       id: `reset-${Date.now()}`,
       message: `Reset all ${schema.name} customizations.`,
       tone: 'warning',
       undoLabel: 'Undo',
       durationMs: 7500,
-      onUndo: () => {
-        setState(snapshot);
-      },
+      onUndo: () => store.getState().replaceConfig(snapshot, productId),
     });
   };
 
-  // Variant Handlers
-  const handleSelectSingleVariant = (groupId: string, optionId: string) => {
-    updateStateWithTimestamp((prev) => ({
-      ...prev,
-      selectedVariants: {
-        ...prev.selectedVariants,
-        [groupId]: optionId,
-      },
-    }));
-  };
-
-  const handleToggleMultiVariant = (groupId: string, optionId: string) => {
-    updateStateWithTimestamp((prev) => {
-      const current = prev.selectedVariants[groupId];
-      const list = Array.isArray(current) ? current : [];
-      const exists = list.includes(optionId);
-      const nextList = exists
-        ? list.filter((id) => id !== optionId)
-        : [...list, optionId];
-      return {
-        ...prev,
-        selectedVariants: {
-          ...prev.selectedVariants,
-          [groupId]: nextList,
-        },
-      };
-    });
-  };
-
-  // CRM & Export Actions
   const handleSaveDesign = async () => {
     if (!quote) return;
     setIsSavingDraft(true);
@@ -608,12 +362,7 @@ function ConfiguratorWorkspace({
       });
       return;
     }
-
-    if (draft.productId !== productId) {
-      setProductId(draft.productId);
-    }
-    setState(draft.state);
-    setSelectedLayer(null);
+    store.getState().replaceConfig(draft.state, draft.productId);
     setToast({
       id: `load-${Date.now()}`,
       message: `Loaded saved design (${draft.draftId}).`,
@@ -646,11 +395,8 @@ function ConfiguratorWorkspace({
     jsonText: string
   ): { ok: boolean; error?: string } => {
     const parsed = parseConfiguratorState(jsonText, schema);
-    if (!parsed.ok) {
-      return { ok: false, error: parsed.error };
-    }
-    setState(parsed.state);
-    setSelectedLayer(null);
+    if (!parsed.ok) return { ok: false, error: parsed.error };
+    store.getState().replaceConfig(parsed.state, productId);
     setToast({
       id: `json-imp-${Date.now()}`,
       message: 'Imported configuration JSON.',
@@ -731,133 +477,28 @@ function ConfiguratorWorkspace({
     <div
       ref={contentRef}
       className={[
-        'studio-dot-grid relative flex w-full flex-col text-slate-900',
+        'flex w-full flex-col bg-[#1C1F26] text-slate-100',
         isEmbed
-          ? 'min-h-[720px] lg:h-[760px] lg:overflow-hidden'
+          ? 'min-h-[760px] lg:h-[820px] lg:overflow-hidden'
           : 'min-h-screen lg:h-screen lg:overflow-hidden',
       ].join(' ')}
     >
-      {/* Full-Bleed 3D Interactive Canvas Stage (Excalidraw-style spatial canvas) */}
-      <section
-        aria-label="3D live product preview"
-        className={[
-          'relative h-[400px] w-full shrink-0 transition-[padding] duration-200 sm:h-[460px] lg:absolute lg:inset-0 lg:h-full',
-          sidebarOpen ? 'lg:pl-[475px] xl:pl-[510px]' : 'lg:pl-[92px]',
-        ].join(' ')}
-      >
-        {!isModelReady && !webglError ? (
-          <div
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-            role="status"
-          >
-            <span className="rounded-xl border border-slate-200 bg-white/90 px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm backdrop-blur-sm">
-              Loading 3D product preview...
-            </span>
-          </div>
-        ) : null}
-
-        <ThreeViewport
-          key={`${schema.id}-${viewportKey}`}
-          ref={viewportRef}
-          schema={schema}
-          state={state}
-          selectedSectionId={currentSection.id}
-          onSelectSection={handleSelectSectionFrom3D}
-          orbitLocked={orbitLocked}
-          onModelReadyChange={setIsModelReady}
-          onWebglError={(msg) => setWebglError(msg)}
-          className="h-full w-full"
-        />
-
-        {webglError ? (
-          <div
-            className="absolute bottom-20 left-1/2 z-20 flex max-w-md -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/95 p-3 text-xs text-red-800 shadow-lg backdrop-blur-sm"
-            role="alert"
-          >
-            <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
-            <div className="flex flex-col gap-2">
-              <p>{webglError}</p>
-              <div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon="refresh"
-                  onClick={() => {
-                    setWebglError(null);
-                    setIsModelReady(false);
-                    setViewportKey((k) => k + 1);
-                  }}
-                >
-                  Retry 3D View
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        {/* Bottom-Center Floating Camera & Orbit Dock */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex justify-center lg:left-auto lg:right-4 lg:inset-x-auto">
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 shadow-md backdrop-blur-md">
-            <span className="hidden items-center gap-1.5 border-r border-slate-200 pr-2.5 text-xs font-semibold text-slate-700 xl:inline-flex">
-              <Icon name="camera" size={14} className="text-blue-700" />
-              <span>{currentSection.label}</span>
-            </span>
-
-            <div
-              className="flex flex-wrap items-center gap-1"
-              role="group"
-              aria-label="3D camera angles"
-            >
-              {CAMERA_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  className="min-h-8 rounded-xl px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
-                  onClick={() =>
-                    viewportRef.current?.setCameraPreset(preset.id)
-                  }
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="h-5 w-px bg-slate-200" aria-hidden="true" />
-
-            <Button
-              variant={orbitLocked ? 'primary' : 'ghost'}
-              size="sm"
-              icon={orbitLocked ? 'lock' : 'unlock'}
-              aria-pressed={orbitLocked}
-              onClick={() => setOrbitLocked((locked) => !locked)}
-            >
-              {orbitLocked ? 'Unlock 3D Orbit' : 'Lock 3D Orbit'}
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* Top Floating Header Bar (Left: Product Title & Switcher | Right: Corner Price Tag Pill) */}
-      <header className="pointer-events-none relative z-30 flex flex-wrap items-start justify-between gap-2.5 p-3 lg:p-4">
-        {/* Top-Left Floating Brand & Schema Switcher Pill */}
-        <div className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2 shadow-md backdrop-blur-md">
-          <div className="flex flex-col">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
-                {schema.name}
-              </h1>
-              <Badge variant="success" icon="check">
-                {schema.warrantyBadge}
-              </Badge>
-            </div>
-            <p className="hidden text-[11px] text-slate-500 sm:block">
-              Tap any panel on the 3D model or pick from the side tab to customize
-            </p>
+      {/* Top Canva-Style Studio Bar (Zero overlap with workspace below) */}
+      <header className="z-30 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#323746] bg-[#222631] px-3 py-2 lg:px-4">
+        {/* Left: Product Name & Schema Switcher */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <h1 className="text-sm font-extrabold tracking-tight text-slate-100 sm:text-base">
+              {schema.name}
+            </h1>
+            <Badge variant="success" icon="check" className="hidden md:inline-flex">
+              {schema.warrantyBadge}
+            </Badge>
           </div>
 
           {allowProductSwitch && schemas.length > 1 ? (
             <div
-              className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-0.5"
+              className="flex items-center gap-1 rounded-xl border border-[#383F50] bg-[#1B1E27] p-0.5"
               role="group"
               aria-label="Product switcher"
             >
@@ -871,8 +512,8 @@ function ConfiguratorWorkspace({
                     className={[
                       'rounded-lg px-2.5 py-1 text-xs font-semibold transition-all',
                       isSelected
-                        ? 'bg-white text-blue-700 shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900',
+                        ? 'bg-[#2E3444] text-blue-300 shadow-2xs'
+                        : 'text-slate-400 hover:text-slate-100',
                     ].join(' ')}
                     onClick={() => handleSwitchProduct(item.id)}
                   >
@@ -886,8 +527,42 @@ function ConfiguratorWorkspace({
           ) : null}
         </div>
 
-        {/* Top-Right Floating Corner Price Tag Pill + Expandable Summary Drawer */}
-        <div className="pointer-events-auto ml-auto">
+        {/* Center: View Mode Switcher (Split 2D+3D | 3D View | 2D Focus) */}
+        <div
+          className="hidden items-center gap-1 rounded-xl border border-[#383F50] bg-[#1B1E27] p-0.5 md:flex"
+          role="group"
+          aria-label="Studio view mode"
+        >
+          {(
+            [
+              { id: 'split', label: 'Split 2D + 3D', icon: 'columns' },
+              { id: '3d', label: '3D View', icon: 'box' },
+              { id: '2d', label: '2D Focus', icon: 'square' },
+            ] as const
+          ).map((mode) => {
+            const active = stageMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={active}
+                className={[
+                  'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all',
+                  active
+                    ? 'bg-blue-600 text-white shadow-2xs'
+                    : 'text-slate-400 hover:text-slate-100',
+                ].join(' ')}
+                onClick={() => setStageMode(mode.id)}
+              >
+                <Icon name={mode.icon} size={13} />
+                <span>{mode.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Right: Corner Price Tag Pill + Add to Cart */}
+        <div className="ml-auto md:ml-0">
           <PriceSummaryBar
             quote={quote}
             isQuoteLoading={isQuoteLoading}
@@ -907,16 +582,13 @@ function ConfiguratorWorkspace({
         </div>
       </header>
 
-      {/* Left Excalidraw-Style Vertical Side Tab Rail + Collapsible Floating Studio Drawer */}
-      <main
-        aria-label="Product customization steps"
-        className="pointer-events-none relative z-20 flex flex-1 flex-col gap-2.5 px-3 pb-4 lg:flex-row lg:items-start lg:overflow-hidden lg:px-4 lg:pb-4"
-      >
-        {/* Side Tab Rail (Horizontal bar on mobile, slim vertical dock on desktop) */}
+      {/* Main Docked Canva-Style Studio Body (Zero Overlap!) */}
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        {/* 1. Slim Docked Vertical Tool Rail */}
         <nav
           aria-label="Configurator steps"
           role="tablist"
-          className="pointer-events-auto flex shrink-0 items-center justify-between gap-1 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-md backdrop-blur-md lg:w-[74px] lg:flex-col lg:justify-start"
+          className="flex shrink-0 items-center justify-between gap-1 border-b border-[#323746] bg-[#1E222B] p-1.5 lg:w-[74px] lg:flex-col lg:justify-start lg:border-r lg:border-b-0 lg:py-3"
         >
           <div className="flex flex-1 items-center gap-1 lg:w-full lg:flex-col">
             {SIDE_RAIL_TABS.map((tab) => {
@@ -931,8 +603,8 @@ function ConfiguratorWorkspace({
                   className={[
                     'flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-[11px] font-semibold transition-all lg:w-full lg:flex-none',
                     isSelected
-                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-600/25'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                      ? 'bg-blue-500/20 text-blue-300 ring-1 ring-blue-500/35'
+                      : 'text-slate-400 hover:bg-[#282D39] hover:text-slate-100',
                   ].join(' ')}
                   onClick={() => handleSelectSideTab(tab.id)}
                 >
@@ -943,11 +615,11 @@ function ConfiguratorWorkspace({
             })}
           </div>
 
-          <div className="hidden h-px w-10 bg-slate-200 lg:my-1 lg:block" />
+          <div className="hidden h-px w-9 bg-[#323746] lg:my-2 lg:block" />
 
           <button
             type="button"
-            className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 lg:w-full"
+            className="flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-[#282D39] hover:text-slate-100 lg:w-full"
             aria-label={sidebarOpen ? 'Collapse side panel' : 'Expand side panel'}
             aria-expanded={sidebarOpen}
             onClick={() => setSidebarOpen((open) => !open)}
@@ -957,24 +629,23 @@ function ConfiguratorWorkspace({
           </button>
         </nav>
 
-        {/* Collapsible Floating Studio Inspector Drawer */}
+        {/* 2. Docked Collapsible Inspector Sidebar (Never overlaps 2D/3D stage!) */}
         {sidebarOpen ? (
-          <section
+          <aside
             role="tabpanel"
             aria-label={activeTabMeta.panelTitle}
-            className="pointer-events-auto flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-xl backdrop-blur-md lg:max-h-full lg:w-[390px] xl:w-[420px]"
+            className="flex w-full shrink-0 flex-col border-b border-[#323746] bg-[#242833] lg:h-full lg:w-[340px] lg:border-r lg:border-b-0 xl:w-[370px]"
           >
-            {/* Compact Panel Header */}
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#323746] px-3.5 py-2.5">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400">
                   <Icon name={activeTabMeta.icon} size={15} />
                 </span>
                 <div>
-                  <h2 className="text-xs font-extrabold tracking-tight text-slate-900">
+                  <h2 className="text-xs font-extrabold tracking-tight text-slate-100">
                     {activeTabMeta.panelTitle}
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-400">
                     {activeTab === 'customize'
                       ? `Editing ${currentSection.label}`
                       : activeTab === 'options'
@@ -985,7 +656,7 @@ function ConfiguratorWorkspace({
               </div>
               <button
                 type="button"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-[#323847] hover:text-white"
                 aria-label="Hide side panel"
                 onClick={() => setSidebarOpen(false)}
               >
@@ -993,7 +664,6 @@ function ConfiguratorWorkspace({
               </button>
             </div>
 
-            {/* Scrollable Panel Body */}
             <div className="studio-scroll flex flex-1 flex-col gap-3 overflow-y-auto p-3">
               {activeTab === 'customize' ? (
                 <>
@@ -1001,25 +671,7 @@ function ConfiguratorWorkspace({
                     schema={schema}
                     state={state}
                     selectedSectionId={currentSection.id}
-                    onSelectSection={(id) => {
-                      setSelectedSectionId(id);
-                      setSelectedLayer(null);
-                    }}
-                  />
-
-                  <SectionCanvas2D
-                    section={currentSection}
-                    customization={currentCustomization}
-                    canvasSize={currentCanvasSize}
-                    selectedLayerId={selectedLayer?.layerId ?? null}
-                    onSelectLayer={setSelectedLayer}
-                    onUpdateLayerPosition={handleUpdateLayerPosition}
-                    onQuickAddLogo={() =>
-                      controlsFileInputRef.current?.click()
-                    }
-                    onQuickAddText={handleQuickAddText}
-                    onQuickLoadSample={() => void handleQuickLoadSample()}
-                    loadingSample={loadingQuickSample}
+                    onSelectSection={(id) => store.getState().selectSection(id)}
                   />
 
                   <SectionControls
@@ -1027,14 +679,36 @@ function ConfiguratorWorkspace({
                     section={currentSection}
                     customization={currentCustomization}
                     selectedLayer={selectedLayer}
-                    onSelectLayer={setSelectedLayer}
-                    onChangeBackground={handleChangeBackground}
-                    onAddTextLayer={handleAddTextLayer}
-                    onUpdateTextLayer={handleUpdateTextLayer}
-                    onRemoveTextLayer={handleRemoveTextLayer}
-                    onAddImageLayer={handleAddImageLayer}
-                    onUpdateImageLayer={handleUpdateImageLayer}
-                    onRemoveImageLayer={handleRemoveImageLayer}
+                    onSelectLayer={(layer) =>
+                      store.getState().selectLayer(layer)
+                    }
+                    onChangeBackground={(hex) =>
+                      store
+                        .getState()
+                        .setSectionBackground(currentSection.id, hex)
+                    }
+                    onAddTextLayer={(layer) =>
+                      store.getState().addTextLayer(currentSection.id, layer)
+                    }
+                    onUpdateTextLayer={(id, patch) =>
+                      store
+                        .getState()
+                        .updateTextLayer(currentSection.id, id, patch)
+                    }
+                    onRemoveTextLayer={(id) =>
+                      store.getState().removeTextLayer(currentSection.id, id)
+                    }
+                    onAddImageLayer={(layer) =>
+                      store.getState().addImageLayer(currentSection.id, layer)
+                    }
+                    onUpdateImageLayer={(id, patch) =>
+                      store
+                        .getState()
+                        .updateImageLayer(currentSection.id, id, patch)
+                    }
+                    onRemoveImageLayer={(id) =>
+                      store.getState().removeImageLayer(currentSection.id, id)
+                    }
                     onClearSection={handleClearSection}
                     fileInputRef={controlsFileInputRef}
                   />
@@ -1045,30 +719,26 @@ function ConfiguratorWorkspace({
                 <VariantSelector
                   schema={schema}
                   state={state}
-                  onSelectSingleVariant={handleSelectSingleVariant}
-                  onToggleMultiVariant={handleToggleMultiVariant}
-                  onChangeQuantity={(qty) =>
-                    updateStateWithTimestamp((prev) => ({
-                      ...prev,
-                      quantity: qty,
-                    }))
+                  onSelectSingleVariant={(groupId, optionId) =>
+                    store.getState().selectSingleVariant(groupId, optionId)
                   }
+                  onToggleMultiVariant={(groupId, optionId) =>
+                    store.getState().toggleMultiVariant(groupId, optionId)
+                  }
+                  onChangeQuantity={(qty) => store.getState().setQuantity(qty)}
                   onChangeCustomerNote={(note) =>
-                    updateStateWithTimestamp((prev) => ({
-                      ...prev,
-                      customerNote: note,
-                    }))
+                    store.getState().setCustomerNote(note)
                   }
                 />
               ) : null}
 
               {activeTab === 'save' ? (
                 <div className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                    <h3 className="text-xs font-bold text-slate-900">
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3">
+                    <h3 className="text-xs font-bold text-slate-100">
                       Save & Resume Designs
                     </h3>
-                    <p className="text-xs leading-relaxed text-slate-500">
+                    <p className="text-xs leading-relaxed text-slate-400">
                       Save drafts locally, export your production PDF spec, or
                       download a portable JSON configuration file.
                     </p>
@@ -1112,21 +782,21 @@ function ConfiguratorWorkspace({
                     </div>
 
                     {savedDrafts.length > 0 ? (
-                      <div className="mt-1 border-t border-slate-100 pt-2.5">
-                        <span className="mb-1.5 block text-[11px] font-bold text-slate-600 uppercase">
+                      <div className="mt-1 border-t border-[#383F50] pt-2.5">
+                        <span className="mb-1.5 block text-[11px] font-bold text-slate-400 uppercase">
                           Saved Drafts ({savedDrafts.length})
                         </span>
                         <ul className="flex flex-col gap-1.5">
                           {savedDrafts.map((draft) => (
                             <li
                               key={draft.draftId}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-[#383F50] bg-[#1E222B] px-2.5 py-2 text-xs"
                             >
                               <div className="flex min-w-0 flex-col">
-                                <strong className="truncate text-slate-900">
+                                <strong className="truncate text-slate-100">
                                   {draft.draftId}
                                 </strong>
-                                <span className="text-[11px] text-slate-500">
+                                <span className="text-[11px] text-slate-400">
                                   {new Date(draft.savedAt).toLocaleString()}
                                 </span>
                               </div>
@@ -1144,7 +814,7 @@ function ConfiguratorWorkspace({
                     ) : null}
                   </div>
 
-                  <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200/80 bg-white p-3">
+                  <div className="flex flex-col gap-2.5 rounded-xl border border-[#343A4A] bg-[#292E3B] p-3">
                     <FormField
                       label="Paste Configuration JSON"
                       helperText="Paste a previously exported JSON configuration to restore it immediately."
@@ -1152,7 +822,7 @@ function ConfiguratorWorkspace({
                     >
                       <textarea
                         rows={5}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                        className="w-full rounded-lg border border-[#3E4557] bg-[#1E222B] p-2.5 font-mono text-[11px] text-slate-100 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
                         value={jsonPasteValue}
                         placeholder='{"schemaVersion":1,"productId":"canopy-tent-10x10",...}'
                         onChange={(e) => {
@@ -1191,9 +861,151 @@ function ConfiguratorWorkspace({
                 </div>
               ) : null}
             </div>
-          </section>
+          </aside>
         ) : null}
-      </main>
+
+        {/* 3. Dedicated Unobstructed Center Studio Workspace (2D Konva + 3D Live Preview) */}
+        <main
+          aria-label="Product studio workspace"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-[#1C1F26] p-3 lg:overflow-hidden"
+        >
+          <div
+            className={[
+              'grid min-h-0 flex-1 gap-3',
+              stageMode === 'split'
+                ? 'grid-cols-1 xl:grid-cols-2'
+                : 'grid-cols-1',
+            ].join(' ')}
+          >
+            {/* Interactive 2D Konva Canvas Pane */}
+            {stageMode === 'split' || stageMode === '2d' ? (
+              <SectionCanvas2D
+                section={currentSection}
+                customization={currentCustomization}
+                canvasSize={currentCanvasSize}
+                selectedLayerId={selectedLayer?.layerId ?? null}
+                onSelectLayer={(hit) => store.getState().selectLayer(hit)}
+                onUpdateLayerTransform={(kind, layerId, patch) =>
+                  store
+                    .getState()
+                    .updateLayerTransform(currentSection.id, kind, layerId, patch)
+                }
+                onQuickAddLogo={() => controlsFileInputRef.current?.click()}
+                onQuickAddText={handleQuickAddText}
+                onQuickLoadSample={() => void handleQuickLoadSample()}
+                loadingSample={loadingQuickSample}
+              />
+            ) : null}
+
+            {/* Live 3D Interactive Stage Pane */}
+            {stageMode === 'split' || stageMode === '3d' ? (
+              <section
+                aria-label="3D live product preview"
+                className="flex min-h-[380px] flex-col overflow-hidden rounded-2xl border border-[#353A4A] bg-[#1E222B] lg:min-h-0"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#323746] bg-[#262B37] px-3.5 py-2">
+                  <div className="flex items-center gap-2">
+                    <Icon name="camera" size={15} className="text-blue-400" />
+                    <span className="text-xs font-bold text-slate-100">
+                      Live 3D Preview
+                    </span>
+                    <span className="hidden rounded-md bg-[#1E222B] px-2 py-0.5 text-[11px] font-medium text-slate-300 sm:inline">
+                      Tap any panel to edit
+                    </span>
+                  </div>
+
+                  <Button
+                    variant={orbitLocked ? 'primary' : 'secondary'}
+                    size="sm"
+                    icon={orbitLocked ? 'lock' : 'unlock'}
+                    aria-pressed={orbitLocked}
+                    onClick={() => setOrbitLocked((locked) => !locked)}
+                  >
+                    {orbitLocked ? 'Unlock 3D Orbit' : 'Lock 3D Orbit'}
+                  </Button>
+                </div>
+
+                <div className="relative min-h-[300px] flex-1">
+                  {!isModelReady && !webglError ? (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+                      role="status"
+                    >
+                      <span className="rounded-xl border border-[#3E4557] bg-[#242833]/90 px-4 py-2 text-xs font-semibold text-slate-300 shadow-lg">
+                        Loading 3D product preview...
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <ThreeViewport
+                    key={`${schema.id}-${viewportKey}`}
+                    ref={viewportRef}
+                    schema={schema}
+                    state={state}
+                    selectedSectionId={currentSection.id}
+                    onSelectSection={handleSelectSectionFrom3D}
+                    orbitLocked={orbitLocked}
+                    onModelReadyChange={setIsModelReady}
+                    onWebglError={(msg) => setWebglError(msg)}
+                    className="h-full w-full"
+                  />
+
+                  {webglError ? (
+                    <div
+                      className="absolute inset-x-4 bottom-4 z-20 flex items-start gap-2.5 rounded-xl border border-red-500/35 bg-[#331E22]/95 p-3 text-xs text-red-100 shadow-lg"
+                      role="alert"
+                    >
+                      <Icon name="alert" size={16} className="mt-0.5 shrink-0" />
+                      <div className="flex flex-col gap-2">
+                        <p>{webglError}</p>
+                        <div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            icon="refresh"
+                            onClick={() => {
+                              setWebglError(null);
+                              setIsModelReady(false);
+                              setViewportKey((k) => k + 1);
+                            }}
+                          >
+                            Retry 3D View
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Docked Bottom Camera Presets Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#323746] bg-[#262B37] px-3 py-2">
+                  <div
+                    className="flex flex-wrap items-center gap-1"
+                    role="group"
+                    aria-label="3D camera angles"
+                  >
+                    {CAMERA_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className="min-h-8 rounded-lg border border-transparent bg-[#1E222B] px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-[#4B5368] hover:bg-[#2F3544] hover:text-white"
+                        onClick={() =>
+                          viewportRef.current?.setCameraPreset(preset.id)
+                        }
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="hidden text-[11px] text-slate-400 sm:inline">
+                    Active: <strong className="text-slate-200">{currentSection.label}</strong>
+                  </span>
+                </div>
+              </section>
+            ) : null}
+          </div>
+        </main>
+      </div>
 
       <CartPayloadModal
         open={cartModalOpen}

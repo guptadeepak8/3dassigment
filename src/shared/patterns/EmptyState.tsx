@@ -19,17 +19,17 @@ export function EmptyState({
   return (
     <div
       className={[
-        'flex flex-col items-center justify-center rounded-xl border border-slate-200/90 bg-white/95 p-4 text-center shadow-sm backdrop-blur-sm',
+        'flex flex-col items-center justify-center rounded-xl border border-[#3E4557] bg-[#242833]/95 p-4 text-center shadow-xl backdrop-blur-md',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+      <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400">
         <Icon name={icon} size={18} />
       </div>
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
-      <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+      <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
+      <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-400">
         {description}
       </p>
       {actions ? (
