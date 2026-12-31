@@ -1,7 +1,9 @@
-﻿import {
+import {
   forwardRef,
+  memo,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
 } from 'react';
 import * as THREE from 'three';
@@ -76,7 +78,8 @@ function mapLocalTentPointToSectionId(point: THREE.Vector3): string {
   return point.x >= 0 ? `right-${suffix}` : `left-${suffix}`;
 }
 
-export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>(
+export const ThreeViewport = memo(
+  forwardRef<ThreeViewportHandle, ThreeViewportProps>(
   function ThreeViewport(
     {
       schema,
@@ -217,7 +220,7 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       container.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#EFECE6');
+      scene.background = new THREE.Color('#FAF9F7');
 
       const initialPose = getCameraPoseForPreset('front-3q', schema.previewModel.type);
       const camera = new THREE.PerspectiveCamera(
@@ -258,11 +261,9 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       fillLight.position.set(-5, 4, -5);
       scene.add(fillLight);
 
-      const groundGeom = new THREE.CircleGeometry(9, 48);
-      const groundMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#E5E1D8'),
-        roughness: 0.94,
-        metalness: 0,
+      const groundGeom = new THREE.PlaneGeometry(24, 24);
+      const groundMat = new THREE.ShadowMaterial({
+        opacity: 0.09,
       });
       const groundMesh = new THREE.Mesh(groundGeom, groundMat);
       groundMesh.rotation.x = -Math.PI / 2;
@@ -600,17 +601,23 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       engine.controls.enabled = !orbitLocked;
     }, [orbitLocked]);
 
+    const visualVariantKey = useMemo(() => {
+      const v = state.selectedVariants;
+      return `${String(v.frameFinish ?? '')}|${String(v.backWall ?? '')}|${String(v.leftWall ?? '')}|${String(v.rightWall ?? '')}|${String(v.tableSize ?? '')}|${String(v.backStyle ?? '')}`;
+    }, [state.selectedVariants]);
+
     useEffect(() => {
       const engine = engineRef.current;
       if (!engine) return;
 
+      const currentState = stateRef.current;
       let active = true;
       const currentToken = ++engine.syncCounter;
 
       const runSync = async () => {
         const urls = new Set<string>();
         for (const section of schema.sections) {
-          const secState = state.sections[section.id];
+          const secState = currentState.sections[section.id];
           if (!secState) continue;
           for (const imgLayer of secState.imageLayers) {
             if (imgLayer.dataUrl) {
@@ -631,20 +638,20 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
 
         if (schema.previewModel.type === 'glb') {
           if (engine.fabricMaterial) {
-            composeUvAtlas(schema, state, {
+            composeUvAtlas(schema, currentState, {
               targetCanvas: engine.atlasCanvas,
               imageCache: engine.imageCache,
             });
             engine.atlasTexture.needsUpdate = true;
           }
-          engine.wallManager.sync(schema, state, engine.imageCache);
+          engine.wallManager.sync(schema, currentState, engine.imageCache);
           const finish =
-            typeof state.selectedVariants.frameFinish === 'string'
-              ? state.selectedVariants.frameFinish
+            typeof currentState.selectedVariants.frameFinish === 'string'
+              ? currentState.selectedVariants.frameFinish
               : 'silver';
           engine.applyFrameFinish(finish);
         } else {
-          engine.tableManager.sync(schema, state, engine.imageCache);
+          engine.tableManager.sync(schema, currentState, engine.imageCache);
         }
       };
 
@@ -653,7 +660,7 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       return () => {
         active = false;
       };
-    }, [schema, state]);
+    }, [schema, state.sections, visualVariantKey]);
 
     return (
       <div
@@ -669,4 +676,5 @@ export const ThreeViewport = forwardRef<ThreeViewportHandle, ThreeViewportProps>
       />
     );
   }
+)
 );

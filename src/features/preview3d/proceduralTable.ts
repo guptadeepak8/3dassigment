@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import type { ProductSchema } from '../../core/schema/types';
 import type { ConfiguratorState } from '../../core/state/types';
 import { renderSingleSectionCanvas } from '../compositor/uvAtlasCompositor';

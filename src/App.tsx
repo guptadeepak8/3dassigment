@@ -1,4 +1,4 @@
-﻿import { ConfiguratorApp } from './features/configurator/ConfiguratorApp';
+import { ConfiguratorApp } from './features/configurator/ConfiguratorApp';
 
 export function App() {
   return <ConfiguratorApp />;

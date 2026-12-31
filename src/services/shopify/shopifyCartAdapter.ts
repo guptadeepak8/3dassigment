@@ -1,4 +1,4 @@
-﻿import type { ProductSchema } from '../../core/schema/types';
+import type { ProductSchema } from '../../core/schema/types';
 import { getActiveSections, serializeConfiguratorState } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import type {

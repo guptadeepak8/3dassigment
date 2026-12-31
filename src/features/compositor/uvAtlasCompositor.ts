@@ -1,4 +1,4 @@
-﻿import type { ProductSchema, SectionSchema } from '../../core/schema/types';
+import type { ProductSchema, SectionSchema } from '../../core/schema/types';
 import { getSectionCanvasSize } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import { renderSectionToCanvas } from './renderSection2D';

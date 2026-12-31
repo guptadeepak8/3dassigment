@@ -1,4 +1,4 @@
-﻿export type CameraPresetId = 'front-3q' | 'rear-3q' | 'top' | 'left' | 'right';
+export type CameraPresetId = 'front-3q' | 'rear-3q' | 'top' | 'left' | 'right';
 
 export interface CameraPreset {
   id: CameraPresetId;

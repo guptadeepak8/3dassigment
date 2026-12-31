@@ -1,4 +1,4 @@
-﻿import type { ProductSchema } from '../../core/schema/types';
+import type { ProductSchema } from '../../core/schema/types';
 import { getActiveSections } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import type { PriceLineItem, PricingQuote, PricingService } from '../contracts';
@@ -129,7 +129,7 @@ export class MockPricingService implements PricingService {
       if (hasNonDefaultBg && rule.fullBleedColorFee > 0 && !isBgExempt) {
         lineItems.push({
           code: `COLOR-${section.id.toUpperCase()}`,
-          label: `${section.label} â€” Full-Bleed Color (${sectionState.backgroundColor})`,
+          label: `${section.label} — Full-Bleed Color (${sectionState.backgroundColor})`,
           category: 'customization',
           unitAmount: rule.fullBleedColorFee,
           quantity,
@@ -141,7 +141,7 @@ export class MockPricingService implements PricingService {
         const layerCount = sectionState.textLayers.length + sectionState.imageLayers.length;
         lineItems.push({
           code: `ART-${section.id.toUpperCase()}`,
-          label: `${section.label} â€” Custom Artwork (${layerCount} layer${layerCount > 1 ? 's' : ''})`,
+          label: `${section.label} — Custom Artwork (${layerCount} layer${layerCount > 1 ? 's' : ''})`,
           category: 'customization',
           unitAmount: rule.customGraphicFee,
           quantity,

@@ -1,12 +1,12 @@
-﻿import type { ProductSchema } from './types';
+import type { ProductSchema } from './types';
 
 export const canopyTent10x10Schema: ProductSchema = {
   id: 'canopy-tent-10x10',
   slug: '10x10-custom-canopy-tent',
-  name: '10Ã—10 Custom Canopy Tent',
-  tagline: 'Full-color dye-sublimation print Â· 40mm hex aluminum frame Â· No setup fees',
+  name: '10×10 Custom Canopy Tent',
+  tagline: 'Full-color dye-sublimation print · 40mm hex aluminum frame · No setup fees',
   description:
-    'Commercial-grade 10Ã—10 ft pop-up event canopy with 600D water-resistant dye-sublimated polyester, independent roof/valance/wall customization, and 2-day turnaround.',
+    'Commercial-grade 10×10 ft pop-up event canopy with 600D water-resistant dye-sublimated polyester, independent roof/valance/wall customization, and 2-day turnaround.',
   baseSku: 'MVP-CANOPY-10X10',
   basePrice: 649,
   currency: 'USD',
@@ -40,7 +40,7 @@ export const canopyTent10x10Schema: ProductSchema = {
         {
           id: 'canopy-only',
           label: 'Canopy Top Only (Graphic Replacement)',
-          description: 'Fits standard 10Ã—10 pop-up tent frames',
+          description: 'Fits standard 10×10 pop-up tent frames',
           skuSuffix: 'TOP',
           shopifyVariantId: '44901234560002',
           priceDelta: -230,
@@ -79,7 +79,7 @@ export const canopyTent10x10Schema: ProductSchema = {
     },
     {
       id: 'backWall',
-      label: 'Back Wall (10ft Ã— 7ft)',
+      label: 'Back Wall (10ft × 7ft)',
       helperText: 'Full-height rear backdrop attached with heavy-duty hook-and-loop.',
       selectionType: 'single',
       defaultValue: 'none',
@@ -111,14 +111,14 @@ export const canopyTent10x10Schema: ProductSchema = {
         { id: 'none', label: 'No Left Wall', skuSuffix: 'LW0', priceDelta: 0 },
         {
           id: 'half',
-          label: 'Half Side Wall (10ft Ã— 3.5ft)',
+          label: 'Half Side Wall (10ft × 3.5ft)',
           description: 'Includes aluminum rail bar',
           skuSuffix: 'LWH',
           priceDelta: 115,
         },
         {
           id: 'full',
-          label: 'Full Side Wall (10ft Ã— 7ft)',
+          label: 'Full Side Wall (10ft × 7ft)',
           skuSuffix: 'LWF',
           priceDelta: 185,
         },
@@ -133,14 +133,14 @@ export const canopyTent10x10Schema: ProductSchema = {
         { id: 'none', label: 'No Right Wall', skuSuffix: 'RW0', priceDelta: 0 },
         {
           id: 'half',
-          label: 'Half Side Wall (10ft Ã— 3.5ft)',
+          label: 'Half Side Wall (10ft × 3.5ft)',
           description: 'Includes aluminum rail bar',
           skuSuffix: 'RWH',
           priceDelta: 115,
         },
         {
           id: 'full',
-          label: 'Full Side Wall (10ft Ã— 7ft)',
+          label: 'Full Side Wall (10ft × 7ft)',
           skuSuffix: 'RWF',
           priceDelta: 185,
         },
@@ -393,7 +393,7 @@ export const canopyTent10x10Schema: ProductSchema = {
   ],
   quantityTiers: [
     { minQty: 1, discountRate: 0, label: 'Single Unit' },
-    { minQty: 2, discountRate: 0.08, label: '2â€“4 Units (8% Off)' },
+    { minQty: 2, discountRate: 0.08, label: '2–4 Units (8% Off)' },
     { minQty: 5, discountRate: 0.15, label: '5+ Units (15% Off)' },
   ],
 };

@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { CommerceCartAdapter, CrmService, PricingService } from './contracts';
 import { MockCrmService } from './mock/mockCrmService';
 import { MockPricingService } from './mock/mockPricingService';

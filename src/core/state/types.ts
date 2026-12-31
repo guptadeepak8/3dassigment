@@ -1,4 +1,4 @@
-﻿export interface TextLayer {
+export interface TextLayer {
   id: string;
   text: string;
   fontFamily: string;

@@ -1,4 +1,4 @@
-﻿import type { SectionCustomization } from '../../core/state/types';
+import type { SectionCustomization } from '../../core/state/types';
 import {
   computeImageDrawDimensions,
   estimateTextLayerDimensions,

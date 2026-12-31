@@ -1,4 +1,4 @@
-﻿import type { ProductSchema } from '../../core/schema/types';
+import type { ProductSchema } from '../../core/schema/types';
 import { getActiveSections } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import type { PricingQuote } from '../../services/contracts';
@@ -185,7 +185,7 @@ export async function generateProductionPdf(
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text(`${schema.name} â€” Production Summary`, margin + 5, y + 9);
+  doc.text(`${schema.name} — Production Summary`, margin + 5, y + 9);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -295,7 +295,7 @@ export async function generateProductionPdf(
     doc.setFontSize(9);
     doc.setTextColor(71, 85, 105);
     doc.text(
-      '3D WebGL snapshots unavailable in this environment â€” refer to 2D section print proofs below.',
+      '3D WebGL snapshots unavailable in this environment — refer to 2D section print proofs below.',
       margin + 4,
       y + 8.5
     );

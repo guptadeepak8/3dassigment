@@ -1,4 +1,4 @@
-﻿import type { SectionSchema } from '../../core/schema/types';
+import type { SectionSchema } from '../../core/schema/types';
 import type { ImageLayer, SectionCustomization, TextLayer } from '../../core/state/types';
 
 export interface RenderSectionOptions {

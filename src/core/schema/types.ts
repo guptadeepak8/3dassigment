@@ -1,4 +1,4 @@
-﻿export type SectionShape = 'rect' | 'triangle-roof';
+export type SectionShape = 'rect' | 'triangle-roof';
 
 export interface UvAtlasPlacement {
   uMin: number;

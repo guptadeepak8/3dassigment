@@ -1,4 +1,4 @@
-﻿import type { ConfiguratorState } from '../../core/state/types';
+import type { ConfiguratorState } from '../../core/state/types';
 import type { CrmService, DesignDraftRecord, PricingQuote } from '../contracts';
 
 const STORAGE_KEY = 'mvp_canopy_saved_drafts_v1';

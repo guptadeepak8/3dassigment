@@ -1,4 +1,4 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import type { ProductSchema } from '../../core/schema/types';
 import { getSectionCanvasSize } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';

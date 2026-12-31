@@ -1,4 +1,4 @@
-﻿export interface SampleArtworkItem {
+export interface SampleArtworkItem {
   id: string;
   label: string;
   description: string;

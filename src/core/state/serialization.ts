@@ -1,4 +1,4 @@
-﻿import type { ProductSchema, SectionSchema } from '../schema/types';
+import type { ProductSchema, SectionSchema } from '../schema/types';
 import type { ConfiguratorState, ImageLayer, SectionCustomization, TextLayer } from './types';
 
 export function createInitialState(schema: ProductSchema): ConfiguratorState {
