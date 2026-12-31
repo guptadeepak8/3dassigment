@@ -10,6 +10,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           three: ['three'],
+          konva: ['konva', 'react-konva'],
           react: ['react', 'react-dom'],
         },
       },
