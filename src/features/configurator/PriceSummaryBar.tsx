@@ -286,6 +286,18 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
 
           <div className="flex flex-col gap-1.5">
             <Button
+              variant="primary"
+              size="lg"
+              icon="cart"
+              fullWidth
+              loading={isSubmittingCart}
+              disabled={!quote}
+              onClick={() => void onAddToCart()}
+            >
+              Add to Cart
+            </Button>
+
+            <Button
               variant="secondary"
               size="md"
               icon="download"
