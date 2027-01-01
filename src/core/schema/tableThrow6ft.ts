@@ -4,6 +4,7 @@ export const tableThrow6ftSchema: ProductSchema = {
   id: 'table-throw-6ft',
   slug: 'custom-fitted-table-throw',
   name: 'Custom Fitted Table Throw',
+  shortLabel: '6ft Table Throw',
   tagline: 'Wrinkle-resistant dye-sub polyester · Machine washable · 2-Day Production',
   description:
     'Secondary schema demonstrating full configurator reusability: customize front, top, side, and optional back panels on a procedural 3D draped table display.',

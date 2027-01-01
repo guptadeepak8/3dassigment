@@ -1,13 +1,18 @@
-import type { ProductSchema } from './types';
+import type {
+  ProductSchema,
+  UvAtlasPlacement,
+  WallBoundsConfig,
+} from './types';
 
-export const canopyTent10x10Schema: ProductSchema = {
-  id: 'canopy-tent-10x10',
-  slug: '10x10-custom-canopy-tent',
-  name: '10×10 Custom Canopy Tent',
+export const canopyTent8x8Schema: ProductSchema = {
+  id: 'canopy-tent-8x8',
+  slug: '8x8-custom-canopy-tent',
+  name: '8×8 Custom Canopy Tent',
+  shortLabel: '8×8 Tent',
   tagline: 'Full-color dye-sublimation print · 40mm hex aluminum frame · No setup fees',
   description:
-    'Commercial-grade 10×10 ft pop-up event canopy with 600D water-resistant dye-sublimated polyester, independent roof/valance/wall customization, and 2-day turnaround.',
-  baseSku: 'MVP-CANOPY-10X10',
+    'Commercial-grade 8×8 ft pop-up event canopy with 600D water-resistant dye-sublimated polyester, independent roof/valance/wall customization, and 2-day turnaround.',
+  baseSku: 'MVP-CANOPY-8X8',
   basePrice: 649,
   currency: 'USD',
   defaultShopifyVariantId: '44901234560001',
@@ -15,10 +20,12 @@ export const canopyTent10x10Schema: ProductSchema = {
   productionBadge: '2-Day Production',
   previewModel: {
     type: 'glb',
-    modelUrl: '/models/tent-canopy.glb',
+    modelUrl: '/models/Tent_8_8.glb',
     scale: [1.25, 1.25, 1.25],
     atlasSize: 2048,
     frameMaterialName: 'Metal_mat',
+    valanceYThreshold: 1.56,
+    wallBounds: { width: 2.36, offset: 1.18, fullHeight: 1.22, halfHeight: 0.66 },
   },
   variantGroups: [
     {
@@ -40,7 +47,7 @@ export const canopyTent10x10Schema: ProductSchema = {
         {
           id: 'canopy-only',
           label: 'Canopy Top Only (Graphic Replacement)',
-          description: 'Fits standard 10×10 pop-up tent frames',
+          description: 'Fits standard 8×8 pop-up tent frames',
           skuSuffix: 'TOP',
           shopifyVariantId: '44901234560002',
           priceDelta: -230,
@@ -79,7 +86,7 @@ export const canopyTent10x10Schema: ProductSchema = {
     },
     {
       id: 'backWall',
-      label: 'Back Wall (10ft × 7ft)',
+      label: 'Back Wall (8ft × 7ft)',
       helperText: 'Full-height rear backdrop attached with heavy-duty hook-and-loop.',
       selectionType: 'single',
       defaultValue: 'none',
@@ -111,14 +118,14 @@ export const canopyTent10x10Schema: ProductSchema = {
         { id: 'none', label: 'No Left Wall', skuSuffix: 'LW0', priceDelta: 0 },
         {
           id: 'half',
-          label: 'Half Side Wall (10ft × 3.5ft)',
+          label: 'Half Side Wall (8ft × 3.5ft)',
           description: 'Includes aluminum rail bar',
           skuSuffix: 'LWH',
           priceDelta: 115,
         },
         {
           id: 'full',
-          label: 'Full Side Wall (10ft × 7ft)',
+          label: 'Full Side Wall (8ft × 7ft)',
           skuSuffix: 'LWF',
           priceDelta: 185,
         },
@@ -133,14 +140,14 @@ export const canopyTent10x10Schema: ProductSchema = {
         { id: 'none', label: 'No Right Wall', skuSuffix: 'RW0', priceDelta: 0 },
         {
           id: 'half',
-          label: 'Half Side Wall (10ft × 3.5ft)',
+          label: 'Half Side Wall (8ft × 3.5ft)',
           description: 'Includes aluminum rail bar',
           skuSuffix: 'RWH',
           priceDelta: 115,
         },
         {
           id: 'full',
-          label: 'Full Side Wall (10ft × 7ft)',
+          label: 'Full Side Wall (8ft × 7ft)',
           skuSuffix: 'RWF',
           priceDelta: 185,
         },
@@ -397,3 +404,194 @@ export const canopyTent10x10Schema: ProductSchema = {
     { minQty: 5, discountRate: 0.15, label: '5+ Units (15% Off)' },
   ],
 };
+
+function createCanopyVariantSchema(config: {
+  id: string;
+  slug: string;
+  name: string;
+  shortLabel: string;
+  baseSku: string;
+  basePrice: number;
+  defaultShopifyVariantId: string;
+  modelUrl: string;
+  scale: [number, number, number];
+  valanceYThreshold: number;
+  wallBounds: WallBoundsConfig;
+  uvOverrides: Record<string, UvAtlasPlacement>;
+}): ProductSchema {
+  return {
+    ...canopyTent8x8Schema,
+    id: config.id,
+    slug: config.slug,
+    name: config.name,
+    shortLabel: config.shortLabel,
+    baseSku: config.baseSku,
+    basePrice: config.basePrice,
+    defaultShopifyVariantId: config.defaultShopifyVariantId,
+    previewModel: {
+      type: 'glb',
+      modelUrl: config.modelUrl,
+      scale: config.scale,
+      atlasSize: 2048,
+      frameMaterialName: 'Metal_mat',
+      valanceYThreshold: config.valanceYThreshold,
+      wallBounds: config.wallBounds,
+    },
+    sections: canopyTent8x8Schema.sections.map((section) => {
+      const uv = config.uvOverrides[section.id];
+      return uv ? { ...section, uvPlacement: uv } : section;
+    }),
+  };
+}
+
+export const canopyTent65x65Schema: ProductSchema = createCanopyVariantSchema({
+  id: 'canopy-tent-6-5x6-5',
+  slug: '6-5x6-5-custom-canopy-tent',
+  name: '6.5×6.5 Custom Canopy Tent',
+  shortLabel: '6.5×6.5 Tent',
+  baseSku: 'MVP-CANOPY-65X65',
+  basePrice: 519,
+  defaultShopifyVariantId: '44901234560021',
+  modelUrl: '/models/Tent%206.5_6.5.glb',
+  scale: [1.62, 1.62, 1.62],
+  valanceYThreshold: 1.21,
+  wallBounds: { width: 1.47, offset: 0.735, fullHeight: 0.90, halfHeight: 0.47 },
+  uvOverrides: {
+    'front-roof': {
+      uMin: 0.276,
+      uMax: 0.720,
+      vMin: 0.560,
+      vMax: 0.892,
+      rotationRad: 0,
+      bleedQuadrant: 'front',
+    },
+    'front-valance': {
+      uMin: 0.276,
+      uMax: 0.720,
+      vMin: 0.892,
+      vMax: 0.996,
+      rotationRad: 0,
+    },
+    'back-roof': {
+      uMin: 0.275,
+      uMax: 0.716,
+      vMin: 0.110,
+      vMax: 0.445,
+      rotationRad: Math.PI,
+      bleedQuadrant: 'back',
+    },
+    'back-valance': {
+      uMin: 0.275,
+      uMax: 0.716,
+      vMin: 0.007,
+      vMax: 0.110,
+      rotationRad: Math.PI,
+    },
+    'left-roof': {
+      uMin: 0.109,
+      uMax: 0.443,
+      vMin: 0.282,
+      vMax: 0.724,
+      rotationRad: Math.PI / 2,
+      bleedQuadrant: 'left',
+    },
+    'left-valance': {
+      uMin: 0.006,
+      uMax: 0.109,
+      vMin: 0.282,
+      vMax: 0.724,
+      rotationRad: Math.PI / 2,
+    },
+    'right-roof': {
+      uMin: 0.560,
+      uMax: 0.893,
+      vMin: 0.280,
+      vMax: 0.721,
+      rotationRad: -Math.PI / 2,
+      bleedQuadrant: 'right',
+    },
+    'right-valance': {
+      uMin: 0.892,
+      uMax: 0.996,
+      vMin: 0.280,
+      vMax: 0.721,
+      rotationRad: -Math.PI / 2,
+    },
+  },
+});
+
+export const canopyTent5x5Schema: ProductSchema = createCanopyVariantSchema({
+  id: 'canopy-tent-5x5',
+  slug: '5x5-custom-canopy-tent',
+  name: '5×5 Custom Canopy Tent',
+  shortLabel: '5×5 Tent',
+  baseSku: 'MVP-CANOPY-5X5',
+  basePrice: 449,
+  defaultShopifyVariantId: '44901234560011',
+  modelUrl: '/models/Tent_5_5.glb',
+  scale: [1.45, 1.45, 1.45],
+  valanceYThreshold: 1.28,
+  wallBounds: { width: 1.47, offset: 0.735, fullHeight: 0.96, halfHeight: 0.50 },
+  uvOverrides: {
+    'front-roof': {
+      uMin: 0.275,
+      uMax: 0.725,
+      vMin: 0.555,
+      vMax: 0.868,
+      rotationRad: 0,
+      bleedQuadrant: 'front',
+    },
+    'front-valance': {
+      uMin: 0.275,
+      uMax: 0.725,
+      vMin: 0.868,
+      vMax: 0.969,
+      rotationRad: 0,
+    },
+    'back-roof': {
+      uMin: 0.275,
+      uMax: 0.725,
+      vMin: 0.134,
+      vMax: 0.445,
+      rotationRad: Math.PI,
+      bleedQuadrant: 'back',
+    },
+    'back-valance': {
+      uMin: 0.275,
+      uMax: 0.725,
+      vMin: 0.034,
+      vMax: 0.134,
+      rotationRad: Math.PI,
+    },
+    'left-roof': {
+      uMin: 0.121,
+      uMax: 0.431,
+      vMin: 0.274,
+      vMax: 0.723,
+      rotationRad: Math.PI / 2,
+      bleedQuadrant: 'left',
+    },
+    'left-valance': {
+      uMin: 0.021,
+      uMax: 0.121,
+      vMin: 0.274,
+      vMax: 0.723,
+      rotationRad: Math.PI / 2,
+    },
+    'right-roof': {
+      uMin: 0.551,
+      uMax: 0.863,
+      vMin: 0.268,
+      vMax: 0.716,
+      rotationRad: -Math.PI / 2,
+      bleedQuadrant: 'right',
+    },
+    'right-valance': {
+      uMin: 0.862,
+      uMax: 0.964,
+      vMin: 0.268,
+      vMax: 0.716,
+      rotationRad: -Math.PI / 2,
+    },
+  },
+});

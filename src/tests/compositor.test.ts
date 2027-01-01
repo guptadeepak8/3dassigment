@@ -56,7 +56,7 @@ describe('Artwork validation, 2D compositor, UV atlas, and hit-testing', () => {
   });
 
   it('renderSectionToCanvas draws background, image layers, text layers, and roof triangle guides', () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const frontRoof = schema.sections.find((s) => s.id === 'front-roof')!;
     const canvas = document.createElement('canvas');
 
@@ -119,7 +119,7 @@ describe('Artwork validation, 2D compositor, UV atlas, and hit-testing', () => {
   });
 
   it('composeUvAtlas composites all 8 roof/valance sections into 2048x2048 with triangular clip() and renders active wall canvases', () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(schema);
     state.selectedVariants.backWall = 'full-double';
     state.selectedVariants.leftWall = 'half';

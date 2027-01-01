@@ -1,8 +1,15 @@
 import * as THREE from 'three';
-import type { ProductSchema } from '../../core/schema/types';
+import type { ProductSchema, WallBoundsConfig } from '../../core/schema/types';
 import { getSectionCanvasSize } from '../../core/state/serialization';
 import type { ConfiguratorState } from '../../core/state/types';
 import { renderSingleSectionCanvas } from '../compositor/uvAtlasCompositor';
+
+const DEFAULT_WALL_BOUNDS: WallBoundsConfig = {
+  width: 2.36,
+  offset: 1.18,
+  fullHeight: 1.22,
+  halfHeight: 0.66,
+};
 
 interface WallSlotResources {
   group: THREE.Group;
@@ -76,8 +83,10 @@ export class ProceduralWallManager {
 
   private rebuildWallGeometry(
     slot: WallSlotResources,
+    schemaId: string,
     sectionId: 'back-wall' | 'left-wall' | 'right-wall',
-    variantValue: string
+    variantValue: string,
+    bounds: WallBoundsConfig
   ): void {
     while (slot.group.children.length > 0) {
       const child = slot.group.children[0];
@@ -87,10 +96,12 @@ export class ProceduralWallManager {
       }
     }
 
-    const wallWidth = 2.36;
+    const wallWidth = bounds.width;
     const isHalf = variantValue === 'half';
-    const wallHeight = isHalf ? 0.66 : 1.22;
-    const centerY = isHalf ? 0.34 : 0.62;
+    const wallHeight = isHalf ? bounds.halfHeight : bounds.fullHeight;
+    const centerY = wallHeight / 2 + 0.01;
+    const innerOffset = bounds.offset - 0.004;
+    const outerOffset = bounds.offset + 0.004;
 
     const geomFront = new THREE.PlaneGeometry(wallWidth, wallHeight);
     const geomBack = new THREE.PlaneGeometry(wallWidth, wallHeight);
@@ -99,7 +110,7 @@ export class ProceduralWallManager {
       const isDoubleSided = variantValue === 'full-double';
 
       const interiorMesh = new THREE.Mesh(geomFront, slot.printedMaterial);
-      interiorMesh.position.set(0, centerY, -1.176);
+      interiorMesh.position.set(0, centerY, -innerOffset);
       interiorMesh.rotation.y = 0;
       interiorMesh.castShadow = true;
       interiorMesh.receiveShadow = true;
@@ -109,7 +120,7 @@ export class ProceduralWallManager {
         geomBack,
         isDoubleSided ? slot.printedMaterial : slot.backingMaterial
       );
-      exteriorMesh.position.set(0, centerY, -1.184);
+      exteriorMesh.position.set(0, centerY, -outerOffset);
       exteriorMesh.rotation.y = Math.PI;
       exteriorMesh.castShadow = true;
       exteriorMesh.receiveShadow = true;
@@ -118,14 +129,14 @@ export class ProceduralWallManager {
       slot.group.add(interiorMesh, exteriorMesh);
     } else if (sectionId === 'left-wall') {
       const exteriorMesh = new THREE.Mesh(geomFront, slot.printedMaterial);
-      exteriorMesh.position.set(-1.184, centerY, 0);
+      exteriorMesh.position.set(-outerOffset, centerY, 0);
       exteriorMesh.rotation.y = -Math.PI / 2;
       exteriorMesh.castShadow = true;
       exteriorMesh.receiveShadow = true;
       exteriorMesh.userData.sectionId = 'left-wall';
 
       const interiorMesh = new THREE.Mesh(geomBack, slot.backingMaterial);
-      interiorMesh.position.set(-1.176, centerY, 0);
+      interiorMesh.position.set(-innerOffset, centerY, 0);
       interiorMesh.rotation.y = Math.PI / 2;
       interiorMesh.castShadow = true;
       interiorMesh.receiveShadow = true;
@@ -136,20 +147,20 @@ export class ProceduralWallManager {
       if (isHalf) {
         const railGeom = new THREE.BoxGeometry(0.026, 0.026, wallWidth);
         const railMesh = new THREE.Mesh(railGeom, slot.railMaterial);
-        railMesh.position.set(-1.18, centerY + wallHeight / 2 + 0.013, 0);
+        railMesh.position.set(-bounds.offset, centerY + wallHeight / 2 + 0.013, 0);
         railMesh.userData.sectionId = 'left-wall';
         slot.group.add(railMesh);
       }
     } else {
       const exteriorMesh = new THREE.Mesh(geomFront, slot.printedMaterial);
-      exteriorMesh.position.set(1.184, centerY, 0);
+      exteriorMesh.position.set(outerOffset, centerY, 0);
       exteriorMesh.rotation.y = Math.PI / 2;
       exteriorMesh.castShadow = true;
       exteriorMesh.receiveShadow = true;
       exteriorMesh.userData.sectionId = 'right-wall';
 
       const interiorMesh = new THREE.Mesh(geomBack, slot.backingMaterial);
-      interiorMesh.position.set(1.176, centerY, 0);
+      interiorMesh.position.set(innerOffset, centerY, 0);
       interiorMesh.rotation.y = -Math.PI / 2;
       interiorMesh.castShadow = true;
       interiorMesh.receiveShadow = true;
@@ -160,13 +171,13 @@ export class ProceduralWallManager {
       if (isHalf) {
         const railGeom = new THREE.BoxGeometry(0.026, 0.026, wallWidth);
         const railMesh = new THREE.Mesh(railGeom, slot.railMaterial);
-        railMesh.position.set(1.18, centerY + wallHeight / 2 + 0.013, 0);
+        railMesh.position.set(bounds.offset, centerY + wallHeight / 2 + 0.013, 0);
         railMesh.userData.sectionId = 'right-wall';
         slot.group.add(railMesh);
       }
     }
 
-    slot.lastHeightMode = `${sectionId}:${variantValue}`;
+    slot.lastHeightMode = `${schemaId}:${sectionId}:${variantValue}`;
   }
 
   public sync(
@@ -174,6 +185,11 @@ export class ProceduralWallManager {
     state: ConfiguratorState,
     imageCache: Map<string, HTMLImageElement>
   ): void {
+    const bounds =
+      schema.previewModel.type === 'glb' && schema.previewModel.wallBounds
+        ? schema.previewModel.wallBounds
+        : DEFAULT_WALL_BOUNDS;
+
     const wallSpecs: Array<{
       sectionId: 'back-wall' | 'left-wall' | 'right-wall';
       variantKey: string;
@@ -194,9 +210,9 @@ export class ProceduralWallManager {
       }
 
       slot.group.visible = true;
-      const modeKey = `${spec.sectionId}:${variantValue}`;
+      const modeKey = `${schema.id}:${spec.sectionId}:${variantValue}`;
       if (slot.lastHeightMode !== modeKey) {
-        this.rebuildWallGeometry(slot, spec.sectionId, variantValue);
+        this.rebuildWallGeometry(slot, schema.id, spec.sectionId, variantValue, bounds);
       }
 
       const sectionSchema = schema.sections.find((s) => s.id === spec.sectionId);

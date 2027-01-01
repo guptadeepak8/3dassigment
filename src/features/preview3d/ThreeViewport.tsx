@@ -68,8 +68,11 @@ function disposeObjectSubtree(root: THREE.Object3D): void {
   });
 }
 
-function mapLocalTentPointToSectionId(point: THREE.Vector3): string {
-  const isValance = point.y < 1.56;
+function mapLocalTentPointToSectionId(
+  point: THREE.Vector3,
+  valanceYThreshold = 1.56
+): string {
+  const isValance = point.y < valanceYThreshold;
   const suffix = isValance ? 'valance' : 'roof';
 
   if (Math.abs(point.z) >= Math.abs(point.x)) {
@@ -511,7 +514,14 @@ export const ThreeViewport = memo(
           const localPt = engineState.tentGroup.worldToLocal(
             firstHit.point.clone()
           );
-          const mappedSectionId = mapLocalTentPointToSectionId(localPt);
+          const threshold =
+            schemaRef.current.previewModel.type === 'glb'
+              ? (schemaRef.current.previewModel.valanceYThreshold ?? 1.56)
+              : 1.56;
+          const mappedSectionId = mapLocalTentPointToSectionId(
+            localPt,
+            threshold
+          );
           onSelectRef.current(mappedSectionId);
         }
       };

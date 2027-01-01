@@ -19,6 +19,9 @@ export interface PriceSummaryBarProps {
   isExportingPdf?: boolean;
   onAddToCart: () => Promise<void> | void;
   isSubmittingCart?: boolean;
+  cartCount: number;
+  cartBumpTick: number;
+  onOpenCart: () => void;
   summaryOpen: boolean;
   onSummaryOpenChange: (open: boolean) => void;
 }
@@ -43,13 +46,24 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
   isExportingPdf = false,
   onAddToCart,
   isSubmittingCart = false,
+  cartCount,
+  cartBumpTick,
+  onOpenCart,
   summaryOpen,
   onSummaryOpenChange,
 }: PriceSummaryBarProps) {
   const [draftMenuOpen, setDraftMenuOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
+  const [justBumped, setJustBumped] = useState(false);
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (cartBumpTick === 0) return;
+    setJustBumped(true);
+    const timer = window.setTimeout(() => setJustBumped(false), 380);
+    return () => window.clearTimeout(timer);
+  }, [cartBumpTick]);
 
   useEffect(() => {
     if (!summaryOpen) return;
@@ -145,6 +159,32 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
       >
         Add to Cart
       </Button>
+
+      <button
+        type="button"
+        className={[
+          'relative inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-all duration-200',
+          justBumped ? 'scale-110 ring-2 ring-[#6965DB]/40' : 'scale-100',
+          cartCount > 0
+            ? 'border-[#6965DB]/30 bg-[#E0DFFF] text-[#4338CA] hover:bg-[#D5D3FF]'
+            : 'border-black/[0.08] bg-white text-[#5B5B66] hover:bg-[#F3F3F7] hover:text-[#1B1B1F]',
+        ].join(' ')}
+        aria-label={`View cart (${cartCount} item${cartCount === 1 ? '' : 's'})`}
+        onClick={onOpenCart}
+      >
+        <Icon name="cart" size={15} />
+        <span
+          className={[
+            'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] leading-none font-bold tabular-nums',
+            cartCount > 0
+              ? 'bg-[#6965DB] text-white'
+              : 'bg-[#ECECF4] text-[#5B5B66]',
+          ].join(' ')}
+          data-testid="cart-count"
+        >
+          {cartCount}
+        </span>
+      </button>
 
       {summaryOpen ? (
         <aside
@@ -245,18 +285,6 @@ export const PriceSummaryBar = memo(function PriceSummaryBar({
           ) : null}
 
           <div className="flex flex-col gap-1.5">
-            <Button
-              variant="primary"
-              size="lg"
-              icon="cart"
-              fullWidth
-              loading={isSubmittingCart}
-              disabled={!quote}
-              onClick={() => void onAddToCart()}
-            >
-              Add to Cart
-            </Button>
-
             <Button
               variant="secondary"
               size="md"

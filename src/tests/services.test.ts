@@ -12,7 +12,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
   });
 
   it('calculates base, variant deltas, multi-select accessories, section fees, rush days, and quantity tiers', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const pricing = new MockPricingService({ delayMs: 0 });
     const state = createInitialState(schema);
 
@@ -75,7 +75,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
   });
 
   it('saves and loads drafts in MockCrmService and falls back to memory on QuotaExceededError or SecurityError', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const pricing = new MockPricingService({ delayMs: 0 });
     const crm = new MockCrmService();
 
@@ -119,7 +119,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
   });
 
   it('builds structured Shopify add-to-cart payload and resolves submitAddToCart cleanly', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const pricing = new MockPricingService({ delayMs: 0 });
     const adapter = new ShopifyCartAdapter();
 
@@ -142,7 +142,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
     });
 
     const quote = await pricing.calculateQuote(schema, state);
-    const pdfFilename = `MVP-CANOPY-10X10-${quote.quoteId}-spec.pdf`;
+    const pdfFilename = `MVP-CANOPY-8X8-${quote.quoteId}-spec.pdf`;
     const payload = adapter.buildAddToCartPayload(schema, state, quote, pdfFilename);
 
     expect(payload.items).toHaveLength(1);
@@ -150,7 +150,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
     expect(item.id).toBe('44901234560002');
     expect(item.quantity).toBe(2);
     expect(item.properties._quote_id).toBe(quote.quoteId);
-    expect(item.properties._sku).toContain('MVP-CANOPY-10X10-TOP');
+    expect(item.properties._sku).toContain('MVP-CANOPY-8X8-TOP');
     expect(item.properties._calculated_total_price).toBe(quote.totalPrice.toFixed(2));
     expect(item.properties._production_pdf_filename).toBe(pdfFilename);
     expect(item.properties._config_json).toContain('[omitted-for-compact-payload]');
@@ -159,7 +159,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
     expect(payload.note).toBe('Rush for trade show');
     expect(payload.customAttributes).toEqual(
       expect.arrayContaining([
-        { key: 'configurator_schema', value: 'canopy-tent-10x10' },
+        { key: 'configurator_schema', value: 'canopy-tent-8x8' },
         { key: 'quote_id', value: quote.quoteId },
         { key: 'production_pdf', value: pdfFilename },
       ])
@@ -172,7 +172,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
   });
 
   it('deduplicates duplicate multi-select accessories in pricing line items and Shopify SKU', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const pricing = new MockPricingService({ delayMs: 0 });
     const adapter = new ShopifyCartAdapter();
 
@@ -195,7 +195,7 @@ describe('Decoupled pricing, CRM, and Shopify services', () => {
   });
 
   it('safely normalizes Infinity and oversized quantities in pricing and Shopify payloads', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const pricing = new MockPricingService({ delayMs: 0 });
     const adapter = new ShopifyCartAdapter();
 

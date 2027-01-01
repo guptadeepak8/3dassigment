@@ -13,13 +13,13 @@ import {
 } from '../core/state/serialization';
 
 describe('Product schemas and state serialization', () => {
-  it('loads canopy-tent-10x10 and table-throw-6ft schemas from registry', () => {
+  it('loads canopy-tent-8x8 and table-throw-6ft schemas from registry', () => {
     const schemas = listProductSchemas();
     expect(schemas.map((s) => s.id)).toEqual(
-      expect.arrayContaining(['canopy-tent-10x10', 'table-throw-6ft'])
+      expect.arrayContaining(['canopy-tent-8x8', 'table-throw-6ft'])
     );
 
-    const tent = getProductSchemaById('canopy-tent-10x10');
+    const tent = getProductSchemaById('canopy-tent-8x8');
     expect(tent.id).toBe(DEFAULT_PRODUCT_ID);
     expect(tent.previewModel.type).toBe('glb');
     expect(tent.sections).toHaveLength(11);
@@ -29,11 +29,11 @@ describe('Product schemas and state serialization', () => {
     expect(table.sections).toHaveLength(5);
 
     // Unknown product ID falls back cleanly to default schema
-    expect(getProductSchemaById('non-existent-product').id).toBe('canopy-tent-10x10');
+    expect(getProductSchemaById('non-existent-product').id).toBe('canopy-tent-8x8');
   });
 
-  it('dynamically shows and hides conditional wall sections for canopy-tent-10x10', () => {
-    const tent = getProductSchemaById('canopy-tent-10x10');
+  it('dynamically shows and hides conditional wall sections for canopy-tent-8x8', () => {
+    const tent = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(tent);
 
     const initialIds = getActiveSections(tent, state).map((s) => s.id);
@@ -66,7 +66,7 @@ describe('Product schemas and state serialization', () => {
   });
 
   it('switches left-wall and right-wall canvas height between half and full variants', () => {
-    const tent = getProductSchemaById('canopy-tent-10x10');
+    const tent = getProductSchemaById('canopy-tent-8x8');
     const leftWall = tent.sections.find((s) => s.id === 'left-wall')!;
     const rightWall = tent.sections.find((s) => s.id === 'right-wall')!;
 
@@ -88,7 +88,7 @@ describe('Product schemas and state serialization', () => {
   });
 
   it('strips base64 image dataUrls when omitImageDataUrls is true while retaining metadata', () => {
-    const tent = getProductSchemaById('canopy-tent-10x10');
+    const tent = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(tent);
     state.sections['front-roof'].imageLayers.push({
       id: 'img-1',
@@ -122,7 +122,7 @@ describe('Product schemas and state serialization', () => {
   });
 
   it('safely handles valid JSON, unknown product IDs, and malformed JSON in parseConfiguratorState', () => {
-    const tent = getProductSchemaById('canopy-tent-10x10');
+    const tent = getProductSchemaById('canopy-tent-8x8');
     const validState = createInitialState(tent);
     validState.quantity = 3;
     validState.customerNote = 'Match royal blue PMS 286C';
@@ -152,7 +152,7 @@ describe('Product schemas and state serialization', () => {
   });
 
   it('deduplicates duplicate option IDs in multi-select variant groups during parseConfiguratorState', () => {
-    const tent = getProductSchemaById('canopy-tent-10x10');
+    const tent = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(tent);
     state.selectedVariants.accessories = ['carry-bag', 'carry-bag', 'sandbags', 'carry-bag'];
 

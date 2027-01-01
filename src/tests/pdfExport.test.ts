@@ -12,7 +12,7 @@ import { DETERMINISTIC_PNG_DATA_URL } from './setup';
 
 describe('PDF production summary export', () => {
   it('builds deterministic PDF filenames and resolves Shopify SKU and variant metadata', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(schema);
     state.selectedVariants.packageType = 'canopy-only';
     state.selectedVariants.frameFinish = 'black';
@@ -22,17 +22,17 @@ describe('PDF production summary export', () => {
     const quote = await pricing.calculateQuote(schema, state);
 
     const filename = buildProductionPdfFilename(schema, quote);
-    expect(filename).toBe(`MVP-CANOPY-10X10-${quote.quoteId}-spec.pdf`);
+    expect(filename).toBe(`MVP-CANOPY-8X8-${quote.quoteId}-spec.pdf`);
 
     const meta = resolveShopifyOrderMeta(schema, state);
     expect(meta.shopifyVariantId).toBe('44901234560002');
-    expect(meta.sku).toContain('MVP-CANOPY-10X10-TOP-BLK');
+    expect(meta.sku).toContain('MVP-CANOPY-8X8-TOP-BLK');
     expect(meta.sku).toContain('RSH');
     expect(meta.variantSummary.length).toBeGreaterThanOrEqual(3);
   });
 
   it('generates a valid PDF Blob with 3D snapshots and custom section artwork', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(schema);
     state.customerNote = 'Deliver before Friday expo setup';
     state.selectedVariants.backWall = 'full-single';
@@ -117,7 +117,7 @@ describe('PDF production summary export', () => {
   });
 
   it('paginates very long customer notes (>2500 characters) cleanly into a valid multi-page PDF Blob', async () => {
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const state = createInitialState(schema);
     state.customerNote = Array.from(
       { length: 65 },

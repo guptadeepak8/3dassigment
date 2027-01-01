@@ -54,10 +54,18 @@ export interface VariantGroupSchema {
   options: VariantOptionSchema[];
 }
 
+export interface WallBoundsConfig {
+  width: number;
+  offset: number;
+  fullHeight: number;
+  halfHeight: number;
+}
+
 export interface ProductSchema {
   id: string;
   slug: string;
   name: string;
+  shortLabel?: string;
   tagline: string;
   description: string;
   baseSku: string;
@@ -67,7 +75,15 @@ export interface ProductSchema {
   warrantyBadge: string;
   productionBadge: string;
   previewModel:
-    | { type: 'glb'; modelUrl: string; scale: [number, number, number]; atlasSize: number; frameMaterialName: string }
+    | {
+        type: 'glb';
+        modelUrl: string;
+        scale: [number, number, number];
+        atlasSize: number;
+        frameMaterialName: string;
+        valanceYThreshold?: number;
+        wallBounds?: WallBoundsConfig;
+      }
     | { type: 'procedural-table'; dimensions: [number, number, number] };
   variantGroups: VariantGroupSchema[];
   sections: SectionSchema[];

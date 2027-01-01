@@ -223,18 +223,40 @@ describe('ConfiguratorApp integration flows', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Expand side panel' }));
     expect(screen.getByRole('tabpanel')).toBeInTheDocument();
 
-    // Trigger Add to Cart -> opens centered CartPayloadModal with collapsed Shopify JSON
+    // Add current 8x8 Tent to cart -> increments count without popping modal
+    expect(screen.getByTestId('cart-count')).toHaveTextContent('0');
     fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('cart-count')).toHaveTextContent('1');
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Switch to 5x5 Tent and add it to cart -> count increments to 2
+    fireEvent.click(screen.getByRole('button', { name: '5×5 Tent' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('quote-total-price')).toHaveTextContent('$449.00');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Cart' }));
+    await waitFor(() => {
+      expect(screen.getByTestId('cart-count')).toHaveTextContent('2');
+    });
+
+    // Open cart modal -> shows both products' descriptions, per-item PDF download, and collapsed Shopify JSON
+    fireEvent.click(screen.getByRole('button', { name: 'View cart (2 items)' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Ready for Checkout')).toBeInTheDocument();
-    expect(within(dialog).getByText('10×10 Custom Canopy Tent Added to Cart')).toBeInTheDocument();
+    expect(within(dialog).getByText('8×8 Custom Canopy Tent')).toBeInTheDocument();
+    expect(within(dialog).getByText('5×5 Custom Canopy Tent')).toBeInTheDocument();
     expect(within(dialog).getByText('$664.00 USD')).toBeInTheDocument();
+    expect(within(dialog).getByText('$449.00 USD')).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('button', { name: 'Download PDF Spec' })).toHaveLength(2);
 
     const details = dialog.querySelector('details') as HTMLDetailsElement;
     expect(details).toBeTruthy();
     expect(details.open).toBe(false);
     expect(details.textContent).toContain('_calculated_total_price');
-    expect(details.textContent).toContain('MVP-CANOPY-10X10');
+    expect(details.textContent).toContain('MVP-CANOPY-8X8');
+    expect(details.textContent).toContain('MVP-CANOPY-5X5');
   });
 
   it('switches to 6ft Table Throw schema to prove full configurator reusability', async () => {
@@ -300,7 +322,7 @@ describe('ConfiguratorApp integration flows', () => {
         expect.objectContaining({
           source: IFRAME_MESSAGE_SOURCE,
           type: 'configurator:ready',
-          productId: 'canopy-tent-10x10',
+          productId: 'canopy-tent-8x8',
           embed: true,
         }),
         '*'
@@ -309,14 +331,14 @@ describe('ConfiguratorApp integration flows', () => {
         expect.objectContaining({
           source: IFRAME_MESSAGE_SOURCE,
           type: 'configurator:change',
-          productId: 'canopy-tent-10x10',
+          productId: 'canopy-tent-8x8',
         }),
         '*'
       );
     });
 
     // Dispatch valid inbound configurator:set-state from host parent
-    const schema = getProductSchemaById('canopy-tent-10x10');
+    const schema = getProductSchemaById('canopy-tent-8x8');
     const inboundState = createInitialState(schema);
     inboundState.quantity = 2;
     inboundState.selectedVariants.turnaround = 'rush';

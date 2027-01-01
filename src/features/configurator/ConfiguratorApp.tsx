@@ -34,7 +34,6 @@ import {
 import type {
   DesignDraftRecord,
   PricingQuote,
-  ShopifyAddToCartPayload,
 } from '../../services/contracts';
 import { FormField } from '../../shared/patterns/FormField';
 import { Button } from '../../shared/ui/Button';
@@ -55,7 +54,7 @@ import {
   type ThreeViewportHandle,
 } from '../preview3d/ThreeViewport';
 import { CAMERA_PRESETS, type CameraPresetId } from '../preview3d/cameraPresets';
-import { CartPayloadModal } from './CartPayloadModal';
+import { CartPayloadModal, type CartItemRecord } from './CartPayloadModal';
 import { PriceSummaryBar } from './PriceSummaryBar';
 import { VariantSelector } from './VariantSelector';
 import { useIframeBridge } from './useIframeBridge';
@@ -154,10 +153,11 @@ function ConfiguratorWorkspace({
 
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [cartModalOpen, setCartModalOpen] = useState(false);
-  const [cartResult, setCartResult] = useState<{
-    payload: ShopifyAddToCartPayload;
-    cartItemKey: string | null;
-  } | null>(null);
+  const [cartItems, setCartItems] = useState<CartItemRecord[]>([]);
+  const [cartBumpTick, setCartBumpTick] = useState(0);
+  const [exportingCartItemId, setExportingCartItemId] = useState<string | null>(
+    null
+  );
   const [quickError, setQuickError] = useState<string | null>(null);
 
   const quickUploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -262,7 +262,6 @@ function ConfiguratorWorkspace({
   const handleSwitchProduct = (nextProductId: string) => {
     if (nextProductId === productId) return;
     store.getState().switchProduct(nextProductId);
-    setCartResult(null);
     setWebglError(null);
     setIsModelReady(false);
     setActivePreset('front-3q');
@@ -361,7 +360,6 @@ function ConfiguratorWorkspace({
 
   const handleResetEntireDesign = () => {
     store.getState().resetDesign();
-    setCartResult(null);
   };
 
   const handleSaveDesign = async () => {
@@ -439,16 +437,55 @@ function ConfiguratorWorkspace({
         pdfFilename
       );
       const result = await cartAdapter.submitAddToCart(payload);
-      setCartResult({
+      const snapshots3D =
+        viewportRef.current?.captureSnapshots(['front-3q', 'rear-3q']) ?? [];
+      const clonedState = JSON.parse(
+        JSON.stringify(state)
+      ) as ConfiguratorState;
+      const entryId = `cart-${Date.now().toString(36)}-${Math.random()
+        .toString(36)
+        .slice(2, 6)}`;
+      const entry: CartItemRecord = {
+        id: entryId,
+        schema,
+        state: clonedState,
+        quote,
+        snapshots3D,
         payload: result.payload,
         cartItemKey: result.cartItemKey,
-      });
+        addedAt: new Date().toISOString(),
+      };
+      setCartItems((prev) => [...prev, entry]);
+      setCartBumpTick((t) => t + 1);
       setSummaryOpen(false);
-      setCartModalOpen(true);
       emitAddToCart(result.payload);
     } finally {
       setIsSubmittingCart(false);
     }
+  };
+
+  const handleDownloadCartItemPdf = async (entry: CartItemRecord) => {
+    setExportingCartItemId(entry.id);
+    try {
+      const sectionThumbnails = await renderAllSectionThumbnails(
+        entry.schema,
+        entry.state
+      );
+      await generateProductionPdf({
+        schema: entry.schema,
+        state: entry.state,
+        quote: entry.quote,
+        snapshots3D: entry.snapshots3D,
+        sectionThumbnails,
+        autoDownload: true,
+      });
+    } finally {
+      setExportingCartItemId(null);
+    }
+  };
+
+  const handleRemoveCartItem = (itemId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.id !== itemId));
   };
 
   const handleSelectTab = (tabId: WorkspaceTab) => {
@@ -903,9 +940,7 @@ function ConfiguratorWorkspace({
                     ].join(' ')}
                     onClick={() => handleSwitchProduct(item.id)}
                   >
-                    {item.id === 'canopy-tent-10x10'
-                      ? 'Canopy Tent 10x10'
-                      : '6ft Table Throw'}
+                    {item.shortLabel ?? item.name}
                   </button>
                 );
               })}
@@ -929,6 +964,12 @@ function ConfiguratorWorkspace({
             isExportingPdf={isExportingPdf}
             onAddToCart={handleAddToCart}
             isSubmittingCart={isSubmittingCart}
+            cartCount={cartItems.length}
+            cartBumpTick={cartBumpTick}
+            onOpenCart={() => {
+              setSummaryOpen(false);
+              setCartModalOpen(true);
+            }}
             summaryOpen={summaryOpen}
             onSummaryOpenChange={setSummaryOpen}
           />
@@ -981,12 +1022,11 @@ function ConfiguratorWorkspace({
       </div>
       <CartPayloadModal
         open={cartModalOpen}
-        schema={schema}
-        payload={cartResult?.payload ?? null}
-        cartItemKey={cartResult?.cartItemKey ?? null}
+        items={cartItems}
+        onRemoveItem={handleRemoveCartItem}
+        onDownloadItemPdf={handleDownloadCartItemPdf}
+        exportingItemId={exportingCartItemId}
         onClose={() => setCartModalOpen(false)}
-        onDownloadPdf={() => void handleDownloadPdf()}
-        isExportingPdf={isExportingPdf}
       />
     </div>
   );
